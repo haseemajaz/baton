@@ -24,7 +24,7 @@ import (
 func TestE2EPasskeyIdentity(t *testing.T) {
 	root := t.TempDir()
 	gitconfig := filepath.Join(root, "gitconfig")
-	if err := os.WriteFile(gitconfig, []byte("[user]\n\tname = Test\n\temail = test@example.invalid\n"), 0o600); err != nil {
+	if err := os.WriteFile(gitconfig, []byte("[user]\n\tname = Test\n\temail = test@example.invalid\n[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for k, v := range map[string]string{"HOME": filepath.Join(root, "home"), "GIT_CONFIG_GLOBAL": gitconfig,
