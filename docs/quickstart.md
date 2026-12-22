@@ -26,7 +26,7 @@ Releases are on the repository's Releases page: one archive per system, `baton_<
 `SHA256SUMS` file, and a CycloneDX SBOM (`.cdx.json`) per archive.
 
 ```sh
-v=1.2.3; os=darwin; arch=arm64       # your version and system
+v=0.1.0; os=darwin; arch=arm64       # the version and your system
 curl -fsSLO https://github.com/martinkadlcek/baton/releases/download/v$v/baton_${v}_${os}_${arch}.tar.gz
 curl -fsSLO https://github.com/martinkadlcek/baton/releases/download/v$v/SHA256SUMS
 grep " baton_${v}_${os}_${arch}.tar.gz\$" SHA256SUMS | (sha256sum -c - 2>/dev/null || shasum -a 256 -c -)

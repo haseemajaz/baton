@@ -190,7 +190,12 @@ printf 'ID=ubuntu\nVERSION_ID="26.04"\nPRETTY_NAME="Ubuntu 26.04.1 LTS"\n' >"$T/
 printf 'ID=ubuntu\nVERSION_ID="22.04"\nPRETTY_NAME="Ubuntu 22.04 LTS"\n' >"$T/os-ubuntu2204"
 printf 'ID=debian\nVERSION_ID="12"\nPRETTY_NAME="Debian 12"\n' >"$T/os-debian"
 printf 'tskey-auth-SUPERSECRET\n' >"$T/authkey"
-boot() { BATON_OS_RELEASE="$T/os-ubuntu" BATON_ARCH="$1" "$D/bootstrap.sh" --dry-run --tailscale-authkey-file "$T/authkey"; }
+# A machine without PostgreSQL, whatever this one has (GitHub's runners come with it).
+mkdir -p "$T/nopg"
+printf '#!/bin/sh\nexit 1\n' >"$T/nopg/dpkg-query"
+printf '#!/bin/sh\n' >"$T/nopg/pg_lsclusters"
+chmod +x "$T/nopg/dpkg-query" "$T/nopg/pg_lsclusters"
+boot() { PATH="$T/nopg:$PATH" BATON_OS_RELEASE="$T/os-ubuntu" BATON_ARCH="$1" "$D/bootstrap.sh" --dry-run --tailscale-authkey-file "$T/authkey"; }
 OUT="$(boot arm64)"
 for want in \
   "would: useradd --system --home-dir /srv/baton --no-create-home --shell /bin/bash --user-group baton" \

@@ -84,12 +84,13 @@ func diskUsage(path string) (float64, uint64, error) {
 	if err := syscall.Stat(path, &st); err != nil {
 		return 0, 0, err
 	}
+	dev := uint64(st.Dev) //nolint:unconvert // int32 on macOS, uint64 on Linux
 	total := float64(fs.Blocks) - float64(fs.Bfree) + float64(fs.Bavail)
 	if total <= 0 {
-		return 0, uint64(st.Dev), nil
+		return 0, dev, nil
 	}
 	used := float64(fs.Blocks) - float64(fs.Bfree)
-	return used / total * 100, uint64(st.Dev), nil
+	return used / total * 100, dev, nil
 }
 
 // localHealthz asks Baton on loopback (the Access check is in front of the tunnel,
