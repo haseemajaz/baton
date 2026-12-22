@@ -26,6 +26,8 @@ type MergeDigest struct {
 	Window time.Duration
 	// Announce sends the summary with its keyboard to the owner's chat (the bot's Announce).
 	Announce func(ctx context.Context, text string, m *Markup) error
+	// Also sends the plain summary to the other notification channels once Announce delivered it (nil = none).
+	Also func(title, body string)
 	// Fallback sends a plain message when Announce fails (the generic notifier, no buttons).
 	Fallback func(title, body string) error
 	// Lang is the owner's language; Link the Board, for merges past the buttons.
@@ -260,6 +262,9 @@ func (d *MergeDigest) send(ctx context.Context, q mergeQueue) bool {
 		err = d.Announce(ctx, text, kb)
 	}
 	if err == nil {
+		if d.Also != nil {
+			d.Also("Baton", plainMerges(d.Pol, q, l, d.Link))
+		}
 		return true
 	}
 	d.log().Warn("telegram: merge summary with buttons not sent", "err", clip(oneLine(err.Error()), 200))

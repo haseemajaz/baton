@@ -2,9 +2,11 @@ package connectors
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
+	"baton/internal/credentials"
 	"baton/internal/notify"
 )
 
@@ -15,11 +17,14 @@ import (
 func (r *Registry) Notifier(host string) notify.Sender {
 	return notify.SenderFunc(func(title, body string) error {
 		if r.Creds == nil {
-			return errors.New("telegram: no credential store")
+			return fmt.Errorf("telegram: no credential store: %w", notify.ErrNotSet)
 		}
 		tok, err := r.Creds.Get("telegram-token")
+		if errors.Is(err, credentials.ErrNotFound) {
+			return fmt.Errorf("telegram: bot token %w", notify.ErrNotSet)
+		}
 		if err != nil {
-			return errors.New("telegram: bot token not set")
+			return errors.New("telegram: the bot token cannot be read")
 		}
 		rw, err := r.load("telegram")
 		if err != nil {

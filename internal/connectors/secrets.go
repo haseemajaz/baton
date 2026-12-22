@@ -64,16 +64,16 @@ func (r *Registry) SetSecret(name, value, who string) (SecretChange, error) {
 	if r.Creds == nil {
 		return SecretChange{}, errors.New("no credential store")
 	}
-	// The Telegram token is the alert channel itself: warn over the old one first.
+	// A notification channel is where alerts go: warn over the old one first.
 	alertMsg := fmt.Sprintf("%s: secret %s was set by %s in the browser. If that was not you, sign out everywhere and rotate it.", name, k.secret, who)
-	if k.name == "telegram" {
+	if isNotifyChannel(k.name) {
 		r.alert("Connector secret changed", alertMsg)
 	}
 	where, err := credentials.SetWhere(r.Creds, k.secret, value)
 	if err != nil {
 		return SecretChange{}, storeErr(name, k, err, value)
 	}
-	if k.name != "telegram" {
+	if !isNotifyChannel(k.name) {
 		r.alert("Connector secret changed", alertMsg)
 	}
 	r.markUntested(name, k, "secret set; press Test to check it")
@@ -94,14 +94,14 @@ func (r *Registry) RemoveSecret(name, who string) (SecretChange, error) {
 	if r.Creds == nil {
 		return SecretChange{}, errors.New("no credential store")
 	}
-	if k.name == "telegram" {
-		r.alert("Connector secret removed", fmt.Sprintf("%s: secret %s is being removed by %s in the browser; alerts stop now.", name, k.secret, who))
+	if isNotifyChannel(k.name) {
+		r.alert("Connector secret removed", fmt.Sprintf("%s: secret %s is being removed by %s in the browser; alerts through it stop now.", name, k.secret, who))
 	}
 	where, err := credentials.Remove(r.Creds, k.secret)
 	if err != nil {
 		return SecretChange{}, storeErr(name, k, err, "")
 	}
-	if k.name != "telegram" {
+	if !isNotifyChannel(k.name) {
 		r.alert("Connector secret removed", fmt.Sprintf("%s: secret %s was removed by %s in the browser.", name, k.secret, who))
 	}
 	r.markUntested(name, k, "secret removed")

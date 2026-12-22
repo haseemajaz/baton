@@ -251,7 +251,12 @@ func TestMergeDigest(t *testing.T) {
 	}
 	// restart: a new digest over the same database still has the three merges
 	de.d = de.newDigest()
+	var also []string // the other notification channels get the same summary as plain text, once
+	de.d.Also = func(_, body string) { also = append(also, body) }
 	de.d.Tick(context.Background(), t0.Add(32*time.Minute))
+	if len(also) != 1 || !strings.Contains(also[0], "T-1; T-2; T-3") {
+		t.Fatalf("other channels got %q", also)
+	}
 	if len(de.sent) != 1 {
 		t.Fatalf("messages = %d, want 1", len(de.sent))
 	}

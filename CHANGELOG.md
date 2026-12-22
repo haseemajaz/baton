@@ -3,6 +3,17 @@
 All notable changes to this project are documented in this file. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Notification channels besides Telegram: Discord, Slack, ntfy, Matrix and a generic JSON webhook, any number at once.
+
+### Fixed
+
+- The Mac installer waits for the old Baton to stop before it starts the new one, and says so when it cannot.
+- Moving a project to the server pushes its main branch first, so Forgejo makes it the default branch.
+
 ## [0.1.0] - 2026-12-22
 
 First public release.

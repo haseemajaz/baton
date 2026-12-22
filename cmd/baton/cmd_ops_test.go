@@ -282,6 +282,21 @@ func TestDirectSender(t *testing.T) {
 			t.Fatalf("err %v chats %v", err, chats)
 		}
 	})
+	t.Run("another channel only: a line without details", func(t *testing.T) {
+		m := credentials.NewMemory()
+		if err := m.Set("ntfy-url", "https://ntfy.example.com/topic"); err != nil {
+			t.Fatal(err)
+		}
+		var body string
+		hc := &http.Client{Transport: rtFunc(func(r *http.Request) (*http.Response, error) {
+			b, _ := io.ReadAll(r.Body)
+			body = r.URL.Host + " " + string(b)
+			return &http.Response{StatusCode: 200, Body: http.NoBody, Header: http.Header{}}, nil
+		})}
+		if err := directSender(newCfg(""), m, hc).Send("t", "payroll failed"); err != nil || !strings.HasPrefix(body, "ntfy.example.com ") || strings.Contains(body, "payroll") {
+			t.Fatalf("err %v body %q", err, body)
+		}
+	})
 	t.Run("no chat anywhere", func(t *testing.T) {
 		var chats []string
 		if err := directSender(newCfg(""), creds(true), telegramClient(&chats)).Send("t", "b"); err == nil || len(chats) != 0 {
@@ -504,5 +519,21 @@ func TestRunPruneFoldsUsageAndPrunesBigTables(t *testing.T) {
 	e.cfg.Role = config.RoleServer
 	if p := retentionPolicy(e, 90); p.UsageRowidLimit != 0 {
 		t.Fatalf("a server folds all of it: limit %d", p.UsageRowidLimit)
+	}
+}
+
+// The names kept out of the notification channels are those of the work projects registered here.
+func TestWorkNames(t *testing.T) {
+	e := opsEnv(t)
+	e.cfg = config.Default()
+	e.cfg.WorkProfileName = "acme"
+	for _, p := range [][2]string{{"payroll", "acme"}, {"blog", "private"}} {
+		if _, err := e.db.Exec(`INSERT INTO projects (id, name, path, profile) VALUES (?, ?, ?, ?)`, p[0], p[0], "/x/"+p[0], p[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names, err := workNames(e.db, e.cfg)()
+	if err != nil || len(names) != 1 || names[0] != "payroll" {
+		t.Fatalf("names %v, err %v", names, err)
 	}
 }

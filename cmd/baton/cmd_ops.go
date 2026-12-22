@@ -47,7 +47,7 @@ func alertSender(e *env, log *slog.Logger) notify.Sender {
 	if e.cfg.Role == config.RoleServer {
 		reg := &connectors.Registry{DB: e.db, Creds: credentials.Default(e.cfg), Defaults: connectors.DefaultsFromConfig(e.cfg), Log: log,
 			NoAccess: e.cfg.Role == config.RoleServer && e.cfg.Server.IdentityMode() == config.IdentityPasskey}
-		tg = reg.Notifier(e.cfg.Server.PublicHost)
+		tg = reg.Fanout(reg.Notifier(e.cfg.Server.PublicHost), e.cfg.Server.PublicHost, e.cfg.Policy(), workNames(e.db, e.cfg), log)
 	}
 	return notify.For(e.cfg.Role, tg)
 }
@@ -114,16 +114,19 @@ func alertMain(cfg config.Config, unit, msg string, clear bool, w alertWiring, o
 // in the database (the UI stores it there), read through a read-only handle, and
 // server.telegram_chat only when that cannot be read (no database, damaged, no chat
 // stored). The message is sent once: a send that failed is not retried to another chat,
-// it may have arrived. hc is the HTTP client (nil = default). Only the server role has
-// Telegram.
+// it may have arrived. The other channels whose only setting is their address get a line
+// too. hc is the HTTP client (nil = default). Only the server role has these.
 func directSender(cfg config.Config, creds credentials.Store, hc *http.Client) notify.Sender {
 	if cfg.Role != config.RoleServer {
 		return notify.For(cfg.Role, nil)
 	}
-	return notify.SenderFunc(func(title, body string) error {
+	tg := notify.SenderFunc(func(title, body string) error {
 		tok, err := creds.Get("telegram-token")
+		if errors.Is(err, credentials.ErrNotFound) {
+			return fmt.Errorf("telegram: bot token %w", notify.ErrNotSet)
+		}
 		if err != nil {
-			return errors.New("telegram: bot token not set")
+			return errors.New("telegram: the bot token cannot be read")
 		}
 		chat := storedChat(cfg.StatePath())
 		if chat == "" {
@@ -131,6 +134,10 @@ func directSender(cfg config.Config, creds credentials.Store, hc *http.Client) n
 		}
 		return notify.Telegram{Token: tok, Chat: chat, HTTP: hc, Host: cfg.Server.PublicHost}.Send(title, body)
 	})
+	// Without a database the work projects' names are unknown, so the other channels say only that
+	// there is a message.
+	reg := &connectors.Registry{Creds: creds, HTTP: hc}
+	return reg.Fanout(tg, cfg.Server.PublicHost, cfg.Policy(), nil, nil)
 }
 
 // storedChat returns the chat_id of the telegram connector from the database at path,

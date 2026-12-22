@@ -569,6 +569,18 @@ unfinished attempt (one commit with this create's message, nothing else), and a 
 register is finished by trying again. New projects start with agents held; allow them on the Projects page. Branch
 protection on the new repo is only checked (the bot is not admin): the card warns when `main` is unprotected.
 
+## Other notification channels (server role)
+
+Besides Telegram, Baton can send its messages to Discord, Slack, ntfy, Matrix and any address that takes a JSON POST
+(Home Assistant, n8n, a script of yours). Set up as many as you like in Setup; each has its own card with the steps and
+a test button. They get the notifications Telegram gets, security alerts included, so use private channels; the switches
+on the Telegram card and `/quiet` apply to them too. Answers to questions you ask in Telegram stay there, and so do its
+buttons. One failing channel does not stop the others, and Baton tries it again a few times (until a restart).
+
+These channels only send: nothing written there reaches Baton, so none can start, approve or change work. A message that
+names a work project or a restricted term is replaced there by "Open Baton to read it". Names match anywhere in the text, so a work project called "web" hides
+more than its own messages.
+
 ## Telegram (server role)
 
 The telegram connector (Setup, Telegram card: bot token and chat) is a two-way chat with Baton, from your phone.
@@ -682,11 +694,10 @@ development build from a git checkout is named after the nearest tag and commit,
 - Claude runs use `--permission-mode dontAsk` with an explicit `--allowedTools` list (`engines.ClaudeAllowed`: Bash, Edit, Write, Read, Glob, Grep, NotebookEdit, TodoWrite, WebFetch, WebSearch, Agent, Skill and the read-only brain tools `brain_read`, `brain_search`, `brain_context`; no other MCP tools). `bypassPermissions` is not used: an organisation policy (`permissions.disableBypassPermissionsMode`) can disable it, and Claude Code then ignores the flag without a warning and runs in `default` mode, where every Bash call that needs approval is denied in `-p`. `--disallowedTools` (`git push`, secret-file reads) still applies and outranks the allow-list. A run that ends without a commit after such denials is blocked with `permission denied for <tool: input, ...>` (at most three, from the result's `permission_denials`, also over the runner on the server; credentials are scrubbed before the 100-byte cut; denied MCP tools are only logged), not with `no commit on branch`.
 - An item that names other tasks of its repo in its title or body, as `After T-1`, `After T-1 and T-2` or `Depends: T-1, T-2` (case-insensitive; `D-` ids are ignored), waits until they are Done: the dispatcher does not pick it, `baton run` and the Run button refuse it and name the dependency, and the Board shows "Waiting for T-1" (with "possible cycle" when items wait for each other). There is no override. Items of a satellite's project show no waiting state on the server (their body never leaves the Mac); the Mac still refuses the run. A dependency that is no longer in `BACKLOG.md` (archived) counts as Done.
 
-## Safety
-
 ## Security and contributing
 
-Report vulnerabilities as described in [SECURITY.md](SECURITY.md). See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change; everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md). See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change, [docs/extending.md](docs/extending.md) for
+adding an engine or a notification channel, and [ROADMAP.md](ROADMAP.md) for what is planned; everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

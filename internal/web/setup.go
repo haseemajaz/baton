@@ -12,6 +12,7 @@ import (
 	"baton/internal/config"
 	"baton/internal/connectors"
 	"baton/internal/dispatch"
+	"baton/internal/notify"
 	"baton/internal/projects"
 	"baton/internal/satellite"
 	"baton/internal/settings"
@@ -117,7 +118,8 @@ func (s *Server) serverSteps(ctx context.Context) []setupStep {
 		"Agents read the project's brain note; Syncthing keeps the vault in step with your computer."))
 	steps = append(steps, s.devicesStep())
 	steps = append(steps, s.protectionStep())
-	steps = append(steps, connectorStep("notify", "Notifications (Telegram)", false, conns, []string{"telegram"}, false,
+	steps = append(steps, connectorStep("notify", "Notifications (Telegram, Discord, Slack, ntfy, Matrix, webhook)", false, conns,
+		append([]string{"telegram"}, notify.ChannelKinds...), true,
 		"A message when a run waits for review or a decision waits for you."))
 	steps = append(steps, connectorStep("backup", "Encrypted backups", false, conns, []string{"backup"}, false,
 		"Nightly encrypted copy of the database and credentials."))

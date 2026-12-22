@@ -77,6 +77,11 @@ const GUIDES: Record<string, ConnectorGuide> = {
     secret_hint: "digits, a colon, then about 35 letters (from BotFather)",
     helpers: ["telegram-chat-id", "telegram-twoway"],
   },
+  discord: { title: "Discord", category: "notify", purpose: "Sends Baton's messages to a Discord channel. It only sends.", secret_label: "Webhook URL", secret_hint: "starts with https://discord.com/api/webhooks/" },
+  slack: { title: "Slack", category: "notify", purpose: "Sends Baton's messages to a Slack channel. It only sends.", secret_label: "Webhook URL", secret_hint: "starts with https://hooks.slack.com/services/" },
+  ntfy: { title: "ntfy", category: "notify", purpose: "Push notifications on your phone or desktop through ntfy.sh or your own ntfy server.", secret_label: "Topic address", secret_hint: "the server and the topic, starts with https://" },
+  matrix: { title: "Matrix", category: "notify", purpose: "Sends Baton's messages to a Matrix room. It only sends.", secret_label: "Access token", secret_hint: "one line, of Baton's own Matrix account" },
+  webhook: { title: "Webhook", category: "notify", purpose: "Posts every message as JSON to an address of yours.", secret_label: "Address", secret_hint: "starts with https://" },
   backup: { title: "Backups", category: "backup", purpose: "Encrypted nightly backups of the database and credentials.", secret_label: "age public key", secret_hint: "starts with age1" },
   satellite: { title: "Satellite", category: "device", purpose: "A computer of yours that runs agents for its own projects and reports to this server." },
 };
@@ -87,6 +92,11 @@ const SECRET: Record<string, string> = {
   tailscale: "tailscale-authkey",
   syncthing: "syncthing-key",
   telegram: "telegram-token",
+  discord: "discord-url",
+  slack: "slack-url",
+  ntfy: "ntfy-url",
+  matrix: "matrix-token",
+  webhook: "webhook-url",
   backup: "backup-age-recipient",
 };
 const KEYS: Record<string, string[]> = {
@@ -97,6 +107,7 @@ const KEYS: Record<string, string[]> = {
   syncthing: ["url", "folder_id", "device_id", "vault_path"],
   brain: ["vault_path", "repo_path"],
   telegram: ["chat_id", "user_id"],
+  matrix: ["homeserver", "room_id"],
   backup: ["dir"],
   satellite: ["device"],
 };
@@ -130,6 +141,11 @@ export function initialConnectors(fresh: boolean): Connector[] {
       make("syncthing", {}, false, "unset", "", null),
       make("brain", { vault_path: "/srv/baton/vault" }, false, "unset", "", null),
       make("telegram", {}, false, "unset", "", null),
+      make("discord", {}, false, "unset", "", null),
+      make("slack", {}, false, "unset", "", null),
+      make("ntfy", {}, false, "unset", "", null),
+      make("matrix", {}, false, "unset", "", null),
+      make("webhook", {}, false, "unset", "", null),
       make("backup", { dir: "/srv/baton/backups" }, false, "unset", "", null),
       make("satellite", {}, false, "unset", "", null),
     ];
@@ -143,6 +159,11 @@ export function initialConnectors(fresh: boolean): Connector[] {
     make("syncthing", { folder_id: "brain-vault", vault_path: "/srv/baton/Brain" }, true, "ok", "folder idle, last sync 9 min ago", 9),
     make("brain", { vault_path: "/srv/baton/Brain" }, false, "ok", "vault readable", 60),
     make("telegram", { chat_id: "-1001234567" }, false, "unset", "not configured: missing secret (baton connector set telegram)", null),
+    make("discord", {}, false, "unset", "", null),
+    make("slack", {}, false, "unset", "", null),
+    make("ntfy", {}, false, "unset", "", null),
+    make("matrix", {}, false, "unset", "", null),
+    make("webhook", {}, false, "unset", "", null),
     make("backup", { dir: "/srv/baton/backups" }, true, "ok", "newest backup baton-20261219T020000Z.age, 7h0m0s old, 14 kept", 30),
     make("satellite:macbook", { device: "macbook" }, false, "ok", "last push 2 min ago", 2),
   ];
@@ -402,7 +423,7 @@ function setup(st: SetupMockState): SetupResponse {
         action: { kind: "add-device", label: "Add device" },
       },
       protectionStep(st),
-      connStep(st, "notify", "Notifications (Telegram)", false, ["telegram"], false, "A message when a run waits for review."),
+      connStep(st, "notify", "Notifications (Telegram, Discord, Slack, ntfy, Matrix, webhook)", false, ["telegram", "discord", "slack", "ntfy", "matrix", "webhook"], true, "A message when a run waits for review."),
       connStep(st, "backup", "Encrypted backups", false, ["backup"], false, "Nightly encrypted copy of the database and credentials."),
       {
         id: "first-run",

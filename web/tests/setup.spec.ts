@@ -213,6 +213,22 @@ test("behind Cloudflare Access, Add device still shows the service token step an
   ).toBeVisible();
 });
 
+test("another notification channel: set up from its own card, only sends", async ({ page }) => {
+  await page.goto(`${FRESH}#/setup`);
+  const step = page.locator('[data-step="notify"]');
+  await step.getByTestId("step-action").click();
+  for (const name of ["telegram", "discord", "slack", "ntfy", "matrix", "webhook"]) {
+    await expect(step.getByRole("article", { name: `${name} connector` })).toBeVisible();
+  }
+  const discord = step.getByRole("article", { name: "discord connector" });
+  await expect(discord).toContainText("It only sends");
+  await discord.getByTestId("secret-input").fill("https://discord.com/api/webhooks/1/mock-value");
+  await discord.getByTestId("secret-save").click();
+  await expect(discord.getByTestId("connector-status")).toHaveText("OK");
+  await expect(page.getByText("mock-value")).toHaveCount(0);
+  await expect(step.getByTestId("step-status")).toHaveText("Done");
+});
+
 test("Add device notices the new computer on a page that keeps updating", async ({ page }) => {
   await page.goto(`${FRESH}#/settings`);
   const devices = page.getByTestId("devices");

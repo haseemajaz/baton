@@ -217,7 +217,8 @@ type testInput struct {
 
 // Kinds lists the connector kinds in display order.
 var Kinds = []string{
-	"cloudflare-access", "claude", "codex", "forgejo", "tailscale", "syncthing", "brain", "telegram", "backup", "satellite",
+	"cloudflare-access", "claude", "codex", "forgejo", "tailscale", "syncthing", "brain", "telegram",
+	"discord", "slack", "ntfy", "matrix", "webhook", "backup", "satellite",
 }
 
 var kinds = map[string]*kind{
@@ -430,11 +431,8 @@ func (r *Registry) List() []Status {
 
 const maxValueRunes = 512
 
-// Configure merges cfg into the connector's stored settings: an empty value
-// removes the key. Keys named like a secret (token|secret|key|password,
-// any case) and keys the kind does not define are refused: secrets go in
-// through `baton connector set`.
-func (r *Registry) Configure(name string, cfg map[string]string) error {
+// checkConfigure refuses settings Configure would not store.
+func (r *Registry) checkConfigure(name string, cfg map[string]string) error {
 	k, ok := resolve(name)
 	if !ok {
 		return fmt.Errorf("%w %q", ErrUnknown, name)
@@ -457,6 +455,18 @@ func (r *Registry) Configure(name string, cfg map[string]string) error {
 			return fmt.Errorf("%w: %s of %s is set by %s in config.toml; change it there", ErrBadConfig, key, k.name, configPinned[k.name][key])
 		}
 	}
+	return nil
+}
+
+// Configure merges cfg into the connector's stored settings: an empty value
+// removes the key. Keys named like a secret (token|secret|key|password,
+// any case) and keys the kind does not define are refused: secrets go in
+// through `baton connector set`.
+func (r *Registry) Configure(name string, cfg map[string]string) error {
+	if err := r.checkConfigure(name, cfg); err != nil {
+		return err
+	}
+	k, _ := resolve(name)
 	rw, err := r.load(name)
 	if err != nil {
 		return err

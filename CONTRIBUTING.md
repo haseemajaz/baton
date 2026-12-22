@@ -5,6 +5,13 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 Issues and pull requests are welcome. For anything larger than a small fix, open an issue first so we can agree on the
 approach.
 
+Good places to start: issues labelled `good first issue`, a notification channel or an engine you use yourself
+([docs/extending.md](docs/extending.md) says which files to touch), and the documentation. [ROADMAP.md](ROADMAP.md) lists
+what is planned and what is out of scope.
+
+You do not need an account with any model provider to work on Baton: the tests use fake engines, and `npm run dev:mock` in
+`web/` shows the whole UI with invented data.
+
 ## Ground rules
 
 - Small, scoped changes; no unrelated refactoring in the same pull request.

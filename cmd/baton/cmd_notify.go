@@ -18,7 +18,7 @@ import (
 )
 
 func init() {
-	register("notify", "send a one-off message to the owner (Telegram in the server role) --message TEXT|- (stdin); raises no alert", cmdNotify)
+	register("notify", "send a one-off message to the owner (Telegram and the other notification channels in the server role) --message TEXT|- (stdin); raises no alert", cmdNotify)
 }
 
 const (

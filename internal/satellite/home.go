@@ -538,17 +538,28 @@ func (m *Mover) Move(ctx context.Context, p projects.Project, opts ...MoveOption
 	case pv.Remote != ens.CloneURL:
 		return pv, HomeCloneResponse{}, fmt.Errorf("remote forgejo points to %s but the server's repo is %s; fix the remote and retry", pv.Remote, ens.CloneURL)
 	}
-	// All branches or none: a partial push would leave Forgejo half moved. An adopted repo gets
+	// The branches go together or not at all, and a refused push homes nothing: the move can be run again. An adopted repo gets
 	// only its base branch: the repo is not Baton's to fill with this Mac's other branches.
 	pushed := pv.Branches
 	if pv.Adopt != nil {
 		pushed = []string{base}
 	}
-	args := []string{"push", "--atomic", "forgejo"}
-	for _, b := range pushed {
-		args = append(args, "refs/heads/"+b+":refs/heads/"+b)
+	push := func(branches []string) (string, error) {
+		args := []string{"push", "--atomic", "forgejo"}
+		for _, b := range branches {
+			args = append(args, "refs/heads/"+b+":refs/heads/"+b)
+		}
+		return m.git(ctx, p.Path, args...)
 	}
-	if out, err := m.git(ctx, p.Path, args...); err != nil {
+	// Forgejo makes the first branch an empty repo receives its default branch, and of several in one
+	// push it may take any: a new repo gets its base branch alone first.
+	if pv.Adopt == nil && len(pushed) > 1 && slices.Contains(pushed, base) {
+		if out, err := push([]string{base}); err != nil {
+			return pv, HomeCloneResponse{}, fmt.Errorf("%w\n%s", err, out)
+		}
+		pushed = slices.DeleteFunc(slices.Clone(pushed), func(b string) bool { return b == base })
+	}
+	if out, err := push(pushed); err != nil {
 		if pv.Adopt != nil {
 			// A rejected push means the repo has commits this Mac lacks (or a
 			// protected branch): nothing was pushed (--atomic), nothing is homed.

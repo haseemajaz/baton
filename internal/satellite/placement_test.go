@@ -209,7 +209,7 @@ func TestHomeMoveCommand(t *testing.T) {
 		if h, _ := GetHome(m.db, p.ID); h.Home != HomeServer || h.ForgejoRepo != "baton/gamma" {
 			t.Errorf("home = %+v", h)
 		}
-		if len(m.f.called("push")) != 1 || m.srv.cloned != 1 {
+		if len(m.f.called("push")) != 2 || m.srv.cloned != 1 { // main, then the other branches
 			t.Errorf("push %v clone %d", m.f.called("push"), m.srv.cloned)
 		}
 		// the move is over: another one is refused as server-homed

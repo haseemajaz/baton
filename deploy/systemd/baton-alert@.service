@@ -3,8 +3,8 @@ Description=Baton alert: %I failed (OnFailure= of that unit)
 Documentation=file:///srv/baton/repos/baton/deploy/README.md
 
 [Service]
-# Records the problem in Baton's database (the Health strip shows it) and sends Telegram
-# when that is set up; a missing Telegram setup is only logged. Runs as baton, the user that
+# Records the problem in Baton's database (the Health strip shows it) and sends it to Telegram
+# and the other notification channels that are set up; with none it is only logged. Runs as baton, the user that
 # owns the database and the credentials. No OnFailure= here: an alert that cannot be
 # recorded must not trigger another one.
 Type=oneshot
@@ -18,7 +18,7 @@ ExecStart=/usr/local/lib/baton/baton alert --unit %I
 TimeoutStartSec=2min
 
 # Hardening, as baton-backup.service: it writes /srv/baton (the database), reads the
-# credentials (Telegram) and reaches the internet (api.telegram.org).
+# credentials of the notification channels and reaches the internet (api.telegram.org and theirs).
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/srv/baton

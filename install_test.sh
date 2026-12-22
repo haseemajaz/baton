@@ -79,6 +79,27 @@ cmp -s "$HOME/.codex/config.toml" "$T/config.orig" || { diff "$T/config.orig" "$
 [ ! -e "$HOME/.claude/skills/backlog" ] || fail "link left behind"
 [ ! -f "$HOME/.claudemcp" ] || fail "claude mcp left"
 
+# launchd (T-100): the old job is still shutting down for a while after bootout; the reload waits and starts it.
+cat >"$T/stub/launchctl" <<'S'
+#!/bin/sh
+f="$LAUNCHD_STATE/$(basename "$(printf '%s' "${3:-$2}")" .plist)"
+echo "$1" >>"$LAUNCHD_STATE/calls"
+case "$1" in
+  bootout) echo 3 >"$f.left" ;;
+  print) n=$(cat "$f.left" 2>/dev/null || echo 0); [ "$n" -gt 0 ] || exit 1; echo $((n - 1)) >"$f.left" ;;
+  bootstrap) [ "$(cat "$f.left" 2>/dev/null || echo 0)" = "${LAUNCHD_STUCK:-0}" ] || { echo "Bootstrap failed: 5: Input/output error" >&2; exit 5; }; : >"$f.up" ;;
+esac
+S
+chmod +x "$T/stub/launchctl"; mkdir "$T/launchd"
+export LAUNCHD_STATE="$T/launchd" BATON_LAUNCHD_PAUSE=0
+[ "$(command -v launchctl)" = "$T/stub/launchctl" ] || fail "the launchctl stub is not used"
+BATON_SKIP_LAUNCHD='' "$REPO/install.sh" >/dev/null || fail "install with a job that ends slowly"
+[ -f "$T/launchd/com.baton.serve.up" ] && [ -f "$T/launchd/com.baton.weekly.up" ] || fail "a launchd job was not started: $(cat "$T/launchd/calls")"
+rm -f "$T/launchd"/*.up
+if BATON_SKIP_LAUNCHD='' LAUNCHD_STUCK=9 "$REPO/install.sh" >/dev/null 2>"$T/err"; then fail "install hid a job that does not start"; fi
+grep -q 'it is stopped now' "$T/err" || fail "no word that the job is stopped: $(cat "$T/err")"
+"$REPO/install.sh" --uninstall >/dev/null
+
 # Unbalanced markers on install: abort before changing anything.
 printf '# Mine\n<!-- baton:start -->\nhalf a block\n\nmore of mine\n' >"$HOME/.codex/AGENTS.md"
 cp "$HOME/.codex/AGENTS.md" "$T/unbalanced.orig"

@@ -246,8 +246,11 @@ func TestMovePushesAtomicFullRefs(t *testing.T) {
 	if len(refs) == 0 || !slices.Contains(refs[0], "--format=%(refname)") {
 		t.Fatalf("for-each-ref %v", refs)
 	}
-	want := []string{"git", "push", "--atomic", "forgejo", "refs/heads/main:refs/heads/main", "refs/heads/release:refs/heads/release"}
-	if pushes := f.called("push"); len(pushes) != 1 || !slices.Equal(pushes[0], want) {
+	want := [][]string{ // main alone first, so Forgejo makes it the default branch
+		{"git", "push", "--atomic", "forgejo", "refs/heads/main:refs/heads/main"},
+		{"git", "push", "--atomic", "forgejo", "refs/heads/release:refs/heads/release"},
+	}
+	if pushes := f.called("push"); !slices.EqualFunc(pushes, want, slices.Equal[[]string]) {
 		t.Fatalf("push %v, want %v", pushes, want)
 	}
 }

@@ -858,12 +858,12 @@ What tells you something broke, and what keeps the disk and the database from fi
 **Alerts.** `baton alert --unit NAME [--message TEXT]` records a problem: an `alert` event, a row in `ops_alerts` and,
 when the Telegram connector is set up, a Telegram message. Without Telegram (no bot token or chat ID) it only logs the
 reason; the alert is still recorded and the Health strip shows it (a red "Problem" item, `alerts` in `GET /api/system`)
-until it is cleared. Five units run it when they fail, through `OnFailure=baton-alert@%n.service`: `baton`,
+until it is cleared. The other notification channels (Discord, Slack, ntfy, Matrix, webhook) get the message too. Five units run it when they fail, through `OnFailure=baton-alert@%n.service`: `baton`,
 `baton-runner`, `baton-backup`, `baton-weekly` (the weekly job runs its steps one after the other and fails at the
 end if any step failed) and `baton-health`. `baton` and `baton-runner` also have `StartLimitIntervalSec=5min` /
 `StartLimitBurst=10`: a crash loop (more than 10 starts in 5 minutes) ends in "failed" and so reaches `OnFailure=`;
 `deploy.sh` runs `systemctl reset-failed baton baton-runner` before its restarts, so a unit that hit the limit does not
-refuse the deploy's restart. If the database is broken or full, `baton alert` still sends Telegram (chat ID from the
+refuse the deploy's restart. If the database is broken or full, `baton alert` still sends Telegram and a line without details to the other channels except Matrix (chat ID from the
 connector's setting, read through a read-only handle, else `server.telegram_chat`) and exits 1 because nothing was
 recorded; such a notification goes out at most once an hour per alert (`<data_dir>/alert-throttle.json`), so a failing
 5-minute timer does not message you every 5 minutes (if that file cannot be written either, it sends). `baton-alert@.service` runs as user `baton` (it writes the database and reads the Telegram

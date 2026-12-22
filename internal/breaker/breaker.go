@@ -195,7 +195,7 @@ func (s *Service) trip(now time.Time, reason string) {
 	_ = events.Record(s.DB, "breaker_tripped", "", reason)
 	slog.Warn("breaker: tripped, no run starts until a probe succeeds or the owner resets it", "reason", reason)
 	if s.Report != nil {
-		s.Report(AlertName, "Baton stopped starting agents: "+reason+". It probes the engine and the runner and resumes by itself; reset it in the browser or with /resume.")
+		s.Report(AlertName, "Baton stopped starting agents: "+reason+". It probes the engine and the runner and resumes by itself; reset it in the browser, or with /resume in Telegram.")
 	}
 }
 

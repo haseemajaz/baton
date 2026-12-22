@@ -235,14 +235,13 @@ func TestHomeMovePushesNoBatonBranches(t *testing.T) {
 		t.Errorf("skipped %v", pv.Skipped)
 	}
 	pushes := f.called("push")
-	if len(pushes) != 1 {
+	// main goes alone first: Forgejo takes the first branch of an empty repo as its default (T-101).
+	if len(pushes) != 2 ||
+		!slices.Equal(pushes[0], []string{"git", "push", "--atomic", "forgejo", "refs/heads/main:refs/heads/main"}) ||
+		!slices.Equal(pushes[1], []string{"git", "push", "--atomic", "forgejo", "refs/heads/feature/x:refs/heads/feature/x"}) {
 		t.Fatalf("pushes %v", pushes)
 	}
-	want := []string{"git", "push", "--atomic", "forgejo", "refs/heads/feature/x:refs/heads/feature/x", "refs/heads/main:refs/heads/main"}
-	if !slices.Equal(pushes[0], want) {
-		t.Errorf("push %v, want %v", pushes[0], want)
-	}
-	for _, a := range pushes[0] {
+	for _, a := range slices.Concat(pushes...) {
 		if strings.Contains(a, "baton/") || strings.HasPrefix(a, "+") || strings.HasPrefix(a, "-f") || a == "--force" || a == "--mirror" || a == "--all" {
 			t.Errorf("push argument %q", a)
 		}

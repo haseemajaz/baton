@@ -37,6 +37,17 @@ func (s *serve) wireAutopilot(e *env, log *slog.Logger, deps serveDeps, sender n
 			}
 			return s.tgBot.Announce(ctx, text, m)
 		},
+		Also: func(title, body string) {
+			f, ok := sender.(notify.Fanout)
+			if !ok || !notify.Enabled(e.db, cfg) {
+				return
+			}
+			f.First = notify.Named{} // Telegram has it, with the buttons
+			f.RetryAll = true        // the digest will not repeat it
+			if err := f.Send(title, body); err != nil {
+				log.Warn("autopilot: merge summary not sent to the other channels", "err", err)
+			}
+		},
 		Fallback: func(title, body string) error {
 			if !notify.Enabled(e.db, cfg) {
 				return nil

@@ -138,7 +138,9 @@ func buildServe(ctx context.Context, e *env, log *slog.Logger, port int, deps se
 	if cfg.Role == config.RoleServer {
 		reg = &connectors.Registry{DB: e.db, Creds: creds, HTTP: deps.HTTP, Defaults: connectors.DefaultsFromConfig(cfg), Log: log,
 			NoAccess: cfg.Role == config.RoleServer && cfg.Server.IdentityMode() == config.IdentityPasskey}
-		tg = reg.Notifier(cfg.Server.PublicHost)
+		f := reg.Fanout(reg.Notifier(cfg.Server.PublicHost), cfg.Server.PublicHost, cfg.Policy(), workNames(e.db, cfg), log)
+		f.Background, f.Retry = true, []time.Duration{30 * time.Second, 5 * time.Minute, 30 * time.Minute}
+		tg = f
 	}
 	sender := deps.Notify
 	if sender == nil {
@@ -714,6 +716,32 @@ func exportLoop(ctx context.Context, x *satellite.Exporter, log *slog.Logger, ev
 			return
 		case <-t.C:
 		}
+	}
+}
+
+// workNames lists the names that must not leave through a notification channel: every work project
+// registered here and those the Macs report.
+func workNames(db *state.DB, cfg config.Config) func() ([]string, error) {
+	return func() ([]string, error) {
+		out, err := macWorkNames(db, cfg)()
+		if err != nil {
+			return nil, err
+		}
+		rows, err := db.Query(`SELECT name, COALESCE(profile, '') FROM projects`)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var name, profile string
+			if err := rows.Scan(&name, &profile); err != nil {
+				return nil, err
+			}
+			if cfg.IsWork(profile) {
+				out = append(out, name)
+			}
+		}
+		return out, rows.Err()
 	}
 }
 

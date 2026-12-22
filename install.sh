@@ -108,14 +108,32 @@ claude_hooks() { # live session state: Claude Code hooks call `baton hook <Event
   in_manifest "claudehooks" || record "claudehooks"
 }
 
+# bootout returns before the old process has ended (baton serve finishes its requests first), and bootstrap
+# fails until it has: wait for the job to be gone, then try a few times.
+reload_job() { # reload_job <domain> <name> <plist>
+  local pause="${BATON_LAUNCHD_PAUSE:-1}"
+  launchctl bootout "$1/$2" >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do
+    launchctl print "$1/$2" >/dev/null 2>&1 || break
+    sleep "$pause"
+  done
+  for _ in 1 2 3 4 5; do
+    if launchctl bootstrap "$1" "$3" 2>/dev/null; then return 0; fi
+    sleep "$pause"
+  done
+  launchctl bootstrap "$1" "$3"
+}
+
 plist() { # plist <name>
   local name="$1" dst="$AGENTS_DIR/$1.plist"
   if [ "$DRY" = 1 ]; then say "would: install $dst"; return 0; fi
   mkdir -p "$AGENTS_DIR"
   sed -e "s#@BIN@#$BIN#g" -e "s#@DATA@#$DATA#g" -e "s#@HOME@#$HOME#g" -e "s#@PATH@#$BIN_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin#g" \
     "$REPO/launchd/$name.plist.tmpl" >"$dst"
-  launchctl bootout "gui/$(id -u)/$name" >/dev/null 2>&1 || true
-  launchctl bootstrap "gui/$(id -u)" "$dst"
+  reload_job "gui/$(id -u)" "$name" "$dst" || {
+    say "launchd job $name could not be started; it is stopped now. Try: launchctl bootstrap gui/$(id -u) $dst" >&2
+    return 1
+  }
   in_manifest "plist $dst" || record "plist $dst"
   say "launchd job $name loaded"
 }
