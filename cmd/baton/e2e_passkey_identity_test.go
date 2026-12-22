@@ -41,6 +41,7 @@ func TestE2EPasskeyIdentity(t *testing.T) {
 	sc.Dispatch.MinFreeDiskPercent, sc.Dispatch.MinMemAvailableMB = 0, 0
 	sc.Git = config.GitCfg{Name: "Baton Test", Email: "baton@example.invalid"}
 	sc.Egress.Listen = "127.0.0.1:0"
+	sc.AgentTools.Listen = "127.0.0.1:0"
 	sc.DataDir = filepath.Join(root, "srv", "data")
 	sc.VaultPath = filepath.Join(root, "srv", "vault")
 	sc.BatonRepo = filepath.Join(root, "srv", "none")

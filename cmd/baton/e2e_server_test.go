@@ -378,7 +378,8 @@ func newE2EWith(t *testing.T, remote bool) *e2e {
 	// The host check reads the real disk and memory of the machine the tests run on.
 	sc.Dispatch.MinFreeDiskPercent, sc.Dispatch.MinMemAvailableMB = 0, 0
 	sc.Git = config.GitCfg{Name: "Baton Test", Email: "baton@example.invalid"}
-	sc.Egress.Listen = "127.0.0.1:0" // the egress proxy of the remote variant: a port of its own
+	sc.Egress.Listen = "127.0.0.1:0"     // the egress proxy of the remote variant: a port of its own
+	sc.AgentTools.Listen = "127.0.0.1:0" // and so for the agent tools
 	sc.DataDir = filepath.Join(root, "srv", "data")
 	sc.VaultPath = filepath.Join(root, "srv", "vault")
 	if err := os.MkdirAll(sc.VaultPath, 0o755); err != nil { // a real install has its vault folder
