@@ -1,0 +1,44 @@
+[Unit]
+Description=Baton alert: %I failed (OnFailure= of that unit)
+Documentation=file:///srv/baton/repos/baton/deploy/README.md
+
+[Service]
+# Records the problem in Baton's database (the Health strip shows it) and sends Telegram
+# when that is set up; a missing Telegram setup is only logged. Runs as baton, the user that
+# owns the database and the credentials. No OnFailure= here: an alert that cannot be
+# recorded must not trigger another one.
+Type=oneshot
+User=baton
+Group=baton
+WorkingDirectory=/srv/baton
+Environment=HOME=/srv/baton
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:/srv/baton/go/bin
+# %I is the failed unit's name unescaped (syncthing@baton.service, not syncthing\x40baton.service).
+ExecStart=/usr/local/lib/baton/baton alert --unit %I
+TimeoutStartSec=2min
+
+# Hardening, as baton-backup.service: it writes /srv/baton (the database), reads the
+# credentials (Telegram) and reaches the internet (api.telegram.org).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/baton
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=pid
+InaccessiblePaths=-/etc/cloudflared -/var/lib/tailscale -/home/ubuntu -/root
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077

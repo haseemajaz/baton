@@ -1,0 +1,116 @@
+/* Run log drawer and run history (T-84). Reuses the .drawer shell and tokens from theme.css. */
+
+.runlog__body {
+  overflow-x: hidden;
+}
+.runlog__body:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.runlog__note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+}
+.runlog__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.runlog__lines li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.runlog__kind {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.runlog__text {
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.runlog__lines li[data-kind="tool"] .runlog__text,
+.runlog__lines li[data-kind="plain"] .runlog__text {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.runlog__lines li[data-kind="done"] .runlog__text {
+  color: var(--text);
+}
+.runlog__lines li[data-kind="error"] .runlog__kind,
+.runlog__lines li[data-kind="error"] .runlog__text {
+  color: var(--red);
+}
+.runlog__jump {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  translate: -50% 0;
+}
+.runrow__log {
+  margin-left: auto;
+}
+
+.runhist {
+  margin-top: 16px;
+}
+.runhist__search {
+  display: block;
+  max-width: 420px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.runhist__search .field {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.runhist__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.runhist__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.runhist__main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.runhist__title {
+  font-size: 13.5px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.runhist__title a {
+  color: inherit;
+}
+.runhist__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.runhist__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}

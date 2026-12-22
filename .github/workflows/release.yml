@@ -1,0 +1,78 @@
+name: Release
+
+# A release is a version tag: git tag v1.2.3 && git push origin v1.2.3. The binaries carry the tag as their
+# version (baton version). The workflow builds darwin and linux for amd64 and arm64 with scripts/build-release.sh
+# (the same script as `make release`), writes SHA256SUMS and a CycloneDX SBOM per binary, and publishes the
+# GitHub release with the CHANGELOG.md section of the version as its notes.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # create the release and upload its assets
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # a release builds from scratch
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "tag $TAG is not vMAJOR.MINOR.PATCH" >&2; exit 1; }
+      - name: Build the UI
+        run: make ui
+      - name: Generated files are up to date, no denylisted term, tests pass
+        env:
+          PUBLIC_DENYLIST: ${{ secrets.PUBLIC_DENYLIST }}
+          PUBLIC_ALLOWLIST: ${{ secrets.PUBLIC_ALLOWLIST }}
+        run: |
+          set -euo pipefail
+          go run ./cmd/release-tool notices -check
+          go run ./cmd/release-tool example-config -check
+          if [ -n "${PUBLIC_DENYLIST:-}" ]; then
+            go run ./cmd/release-tool denyscan -redact -env PUBLIC_DENYLIST -allow-env PUBLIC_ALLOWLIST .
+          else
+            echo "::notice title=Denylist scan skipped::the repository secret PUBLIC_DENYLIST is not set; nothing was scanned"
+          fi
+          go test ./...
+      - name: Build archives, SBOMs and checksums
+        env:
+          TAG: ${{ github.ref_name }}
+        run: scripts/build-release.sh "$TAG" dist
+      - name: Release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          awk -v v="$version" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > dist/NOTES.md
+          test -s dist/NOTES.md || { echo "no CHANGELOG.md section for $version" >&2; exit 1; }
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Baton $TAG" --notes-file dist/NOTES.md \
+            dist/*.tar.gz dist/*.cdx.json dist/SHA256SUMS

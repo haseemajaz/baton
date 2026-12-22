@@ -1,0 +1,332 @@
+/* Knowledge map (#/map). The canvas fills the stage; the note panel sits beside it on a desktop
+   and becomes a bottom sheet above the tab bar on a phone. */
+
+.kmap-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.kmap-search {
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+  min-width: min(320px, 100%);
+}
+.kmap-status {
+  flex: 1 1 200px;
+  min-height: 1.4em;
+  align-self: center;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.kmap-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-left: auto;
+}
+.kmap-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.kmap-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.kmap-folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  list-style: none;
+  padding: 0;
+}
+.kmap-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.kmap-folder i,
+.kmap__meta .chip i,
+.kmap-row i {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.kmap-folder[aria-pressed="false"] {
+  background: transparent;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.kmap-folder[aria-pressed="false"] i {
+  opacity: 0.35;
+}
+.kmap-folder .num {
+  color: var(--muted);
+}
+.kmap-note {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-xs);
+  border: 1px solid rgb(255 181 71 / 0.4);
+  background: rgb(255 181 71 / 0.08);
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+.kmap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+.kmap__stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 360px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  overflow: hidden;
+}
+.kmap__canvas {
+  position: absolute;
+  inset: 0;
+}
+.kmap__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  border-radius: inherit;
+}
+.kmap__canvas canvas:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+.kmap__zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+}
+.kmap__zoom .btn {
+  background: rgb(29 25 40 / 0.92);
+}
+.kmap__stage > .empty {
+  margin: 24px;
+}
+
+.kmap__list {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 8px;
+}
+.kmap__list ul {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+}
+.kmap-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "dot title"
+    ". meta";
+  align-items: center;
+  gap: 0 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  text-align: left;
+  color: var(--text);
+}
+.kmap-row:hover,
+.kmap-row[aria-current="true"] {
+  background: var(--card-2);
+}
+.kmap-row i {
+  grid-area: dot;
+}
+.kmap-row__title {
+  grid-area: title;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.kmap-row__meta {
+  grid-area: meta;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kmap__panel {
+  flex: none;
+  width: 340px;
+  overflow: auto;
+  padding: 14px 16px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.kmap__panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kmap__panel h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.kmap__panel h2:focus {
+  outline: none;
+}
+.kmap__panel h3 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.kmap__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.kmap__meta .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font);
+}
+.kmap__project {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.kmap__project a {
+  color: var(--accent-ink);
+}
+.kmap__path {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.kmap__excerpt {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kmap__links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.kmap__links h3 .num {
+  color: var(--text-2);
+}
+.kmap-link {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+}
+.kmap-link:hover {
+  background: var(--card-3);
+}
+.kmap__actions {
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px) and (min-width: 861px) {
+  .kmap__panel {
+    width: 280px;
+  }
+}
+
+/* phone: the page scrolls, the map has a fixed height, the panel is a sheet above the tab bar */
+@media (max-width: 860px) {
+  .kmap {
+    display: block;
+  }
+  .kmap__stage {
+    height: 62vh;
+    height: 62dvh;
+    min-height: 340px;
+  }
+  .kmap__panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 25;
+    width: auto;
+    max-height: 52vh;
+    max-height: 52dvh;
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -18px 40px -18px rgb(0 0 0 / 0.8);
+    animation: kmap-sheet 0.2s var(--ease);
+  }
+  .kmap[data-panel="open"] {
+    padding-bottom: 52vh;
+  }
+  .kmap-search {
+    min-width: 100%;
+  }
+  .kmap-bar__actions {
+    margin-left: 0;
+  }
+}
+@keyframes kmap-sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kmap__panel {
+    animation: none;
+  }
+}

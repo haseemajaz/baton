@@ -1,0 +1,57 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "deny": [
+      "Read(./.env)"
+    ]
+  },
+  "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "echo \u00e9 caf\u00e9 – ok",
+    "padding": 0
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/x/.claude/hooks/cc-status-async.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/x/.claude/hooks/cc-status-async.sh"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/x/notes/.venv/bin/notes-tool hook-session-start"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/Users/x/.claude/hooks/cc-status-async.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {},
+  "alwaysThinkingEnabled": true,
+  "cleanupPeriodDays": 1e3
+}

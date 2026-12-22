@@ -1,0 +1,71 @@
+[Unit]
+Description=Baton server (baton serve, role server)
+Documentation=file:///srv/baton/repos/baton/deploy/README.md
+After=network-online.target tailscaled.service baton-runner.socket baton-runner.service
+Wants=network-online.target baton-runner.socket baton-runner.service
+# A failure is recorded and sent to Telegram (baton-alert@.service); baton-health.timer clears it once the unit is healthy.
+OnFailure=baton-alert@%n.service
+# A crash loop ends in "failed" (so OnFailure= fires) instead of restarting for ever: more than 10 starts in 5 minutes.
+# A deploy restarts the unit once or twice, far below that.
+StartLimitIntervalSec=5min
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=baton
+Group=baton
+WorkingDirectory=/srv/baton
+Environment=HOME=/srv/baton
+# Root-owned dirs first; /srv/baton/go/bin (agent-writable, `go install`) only at the end.
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:/srv/baton/go/bin
+# Credentials: Baton reads /etc/baton/credentials/<name> itself (user baton owns the
+# directory), so a secret pasted in the UI takes effect without a restart. No
+# LoadCredential=: systemd would read those files as root at every start, and this
+# internet-facing service can write the directory (a planted symlink would become a root
+# file read). credentials-dropin.sh removes the drop-ins older versions generated.
+ExecStart=/usr/local/lib/baton/baton serve
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+KillMode=control-group
+# Under memory pressure the kernel ends an agent (OOMScoreAdjust=500 in baton-runner.service) before Baton.
+OOMScoreAdjust=-500
+
+# Hardening. Agents run go test, npm ci and a headless browser as this user, so
+# user namespaces and executable memory stay allowed.
+NoNewPrivileges=yes
+ProtectSystem=strict
+# /etc/baton/credentials: the Connectors page stores secrets there (mode 0600, like
+# `baton connector set`); removing one leaves an empty file, which Baton reads as removed.
+ReadWritePaths=/srv/baton /etc/baton/credentials
+ProtectHome=yes
+# Other users' processes are invisible, and /proc shows processes only (no /proc/sys,
+# /proc/cpuinfo, /proc/meminfo; /proc/self stays). Not yet tried with every agent tool:
+# if one breaks, deploy/README.md (Hardening) has the drop-in that relaxes ProcSubset.
+ProtectProc=invisible
+ProcSubset=pid
+# Secrets of other services and the admin's homes (ProtectHome covers /home and /root
+# already; listed so a later ProtectHome change cannot open them).
+InaccessiblePaths=-/etc/cloudflared -/var/lib/tailscale -/home/ubuntu -/root
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Group-readable, not world-readable: new files in repos/ and vault/ (setgid, group
+# baton-agent) are readable by agents; anywhere else the group is baton, which has no
+# other member.
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

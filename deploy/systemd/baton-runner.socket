@@ -1,0 +1,15 @@
+[Unit]
+Description=Baton agent runner socket (only group baton, i.e. baton serve, may connect)
+Documentation=file:///srv/baton/repos/baton/deploy/README.md
+
+[Socket]
+# systemd creates and owns the socket in root's /run: the agent user (baton-agent, not in
+# group baton) can neither connect to it nor replace it. The runner also checks the peer uid.
+ListenStream=/run/baton-runner.sock
+SocketUser=root
+SocketGroup=baton
+SocketMode=0660
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

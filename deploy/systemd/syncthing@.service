@@ -1,0 +1,34 @@
+[Unit]
+Description=Syncthing for %i (tailnet only: no relays, no global discovery)
+After=network.target tailscaled.service
+
+[Service]
+User=%i
+Group=%i
+Environment=HOME=/srv/baton
+# The GUI and REST API only on a unix socket in baton's 0700 config dir: agents share the
+# host's loopback (bootstrap.sh writes the same address into config.xml).
+ExecStart=/usr/local/bin/syncthing serve --no-browser --no-restart --home=/srv/baton/.config/syncthing --gui-address=unix:///srv/baton/.config/syncthing/gui.sock
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=3 4
+RestartForceExitStatus=3 4
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/baton
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

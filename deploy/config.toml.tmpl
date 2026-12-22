@@ -1,0 +1,147 @@
+# Baton server config. bootstrap.sh installs it as /srv/baton/.config/baton/config.toml
+# when that file does not exist. Fill in the @...@ values (see deploy/README.md).
+# Secrets never go here; they live in /etc/baton/credentials/<name>.
+# Example values (hostnames and identifiers, not secrets; use your own):
+#   public_host   = "baton.example.com"
+#   access_team   = "<access-team>"
+#   allowed_email = "you@example.com"
+# access_aud and access_service_client_id come from the Cloudflare Access application
+# and service token; fill them in from the dashboard.
+#
+# Optional top-level keys (they must stay above the first [table]; the defaults are shown):
+#   work_profile_name = "work"       # root profile whose projects stay on the satellite and upload only day totals
+#   restricted_terms = []            # words that keep notes and texts out of Telegram, the chat model and the agents' brain tools
+#   owner_handle = "owner"           # the @handle Baton writes for items owned by the human
+#   vault_name = "MyVault"           # Obsidian vault name in obsidian:// links; default: the base name of
+#                                    # vault_path. On the server set it to the Mac's vault name.
+#   brain_lock_dir = "~/.cache/baton/brain-locks"   # flock dir shared with other brain tools
+role = "server"
+data_dir = "/srv/baton"
+vault_path = "/srv/baton/vault"
+baton_repo = "/srv/baton/repos/baton"
+port = 7420
+
+[[roots]]
+path = "/srv/baton/repos"
+profile = "private"
+
+[server]
+# Who vouches for the browser: "access" (Cloudflare Access in front, then Baton's passkey session) or "passkey"
+# (no Access: Baton's own passkey login behind any TLS reverse proxy or tailscale serve; then delete the four
+# access_* lines below, and allowed_email is only the owner's name in audit entries). See README, "Server".
+identity = "access"
+# trusted_proxy = "127.0.0.1"          # IP of the proxy whose X-Forwarded-For is logged (never trusted for decisions)
+public_host = "@PUBLIC_HOST@"          # for example baton.example.com
+access_team = "@ACCESS_TEAM@"          # Zero Trust team: myteam or myteam.cloudflareaccess.com
+access_aud = "@ACCESS_AUD@"            # Application Audience (AUD) tag of the Access app
+allowed_email = "@ALLOWED_EMAIL@"      # the only identity Baton accepts
+access_service_client_id = "@ACCESS_SERVICE_CLIENT_ID@"  # Client ID (not the secret) of the Mac satellite's Access service token
+forgejo_url = "@FORGEJO_URL@"          # https://<forgejo-host>
+forgejo_owner = "baton"
+# Other Forgejo orgs whose existing repos a home move adopts instead of creating a duplicate in baton
+# (deploy/README.md, step 7). Empty = off. The bot must be a Write team member in each, never owner/admin.
+forgejo_adopt_owners = []              # for example ["home", "team", "tools"]
+repos_dir = "/srv/baton/repos"
+worktrees_dir = "/srv/baton/worktrees"
+# Agents run as user baton-agent in baton-runner.service (deploy/README.md, Agent isolation).
+agent_home = "/srv/agent"              # its home: work/, logs/, out/ and the agents' .claude/.codex
+runner_socket = "/run/baton-runner.sock"   # baton-runner.socket (root-owned, group baton)
+telegram_chat = ""                     # chat ID, optional
+credentials_dir = "/etc/baton/credentials"
+
+# Optional [dispatch] table (uncomment to change; the default is shown). Keep time_zone the same on
+# the server and the satellite, and the same as the VM's system time zone (bootstrap.sh --timezone / BATON_TIMEZONE).
+# [dispatch]
+# time_zone = "Europe/Berlin"          # IANA zone the monthly budget counts months in (default: the host's own zone, else UTC)
+
+# The identity of the commits Baton makes itself in a repo that has no user.name/user.email of its own: merge
+# commits, bookkeeping commits of BACKLOG.md, and the commits of the agents on the VM. A repo's own identity
+# wins (see [[git.name_rule]] in the README). Required in the server role: `baton serve` refuses to
+# start without both keys. For example name = "Your Name", email = "<your personal address>".
+[git]
+name = "@GIT_NAME@"                    # commit author and committer name
+email = "@GIT_EMAIL@"                  # commit author and committer address (a personal one, never your employer's address)
+
+# Ask, the one chat in the UI (server role only). Each message is one `claude -p` call (no tools, no MCP, one turn)
+# that picks the project and proposes tasks; nothing is filed until the owner clicks. Its transcript is ingested like
+# `baton retro`'s, so the cost shows in the Costs view (unassigned). When the daily limit is reached (spent today
+# plus what running calls may still spend) or the model fails, Baton proposes the message as typed instead.
+[orchestrator]
+model = "sonnet"                       # claude model alias or id
+per_message_usd = 0.20                 # hard cap of one message (passed to claude as --max-budget-usd), 0.01 to 5
+daily_usd = 5.00                       # the model is not called after this much today (local midnight), >= per_message_usd, <= 100
+
+# The Telegram chat (server role; needs the telegram connector's bot token and chat). Messages to the bot go through the
+# same orchestrator with a cheap model and short answers; the calls share [orchestrator] per_message_usd and daily_usd.
+# Tasks filed from Telegram are held until the owner presses Run in the browser.
+[telegram]
+model = "haiku"                        # claude model alias or id for the Telegram chat
+
+# How long things stay. 0 keeps everything of that kind.
+[retention]
+event_days = 90                        # `baton prune` (weekly job) deletes events and brain events older than this, then compacts the database
+agent_file_days = 30                   # the runner deletes logs and bundles of finished runs (/srv/agent/logs, /srv/agent/out) older than this; it reads the same key from /etc/baton-runner/config.toml
+usage_rollup_days = 30                 # `baton prune` folds usage rows older than this into one row per session, model and day (totals stay exact)
+gate_run_days = 90                     # gate_runs older than this are deleted
+session_days = 90                      # ended sessions and acknowledged satellite commands older than this are deleted
+# outbox_max = 50000                   # satellite role: the unsent outbox is capped at this many rows
+
+# Limits of `baton health` (baton-health.timer, every 5 minutes; alerts only when something changes).
+[health]
+disk_percent = 85                      # / and /srv above this share used are a problem
+backup_max_age_hours = 36              # newest backup older than this is a problem (0 = off; checked only where backups exist)
+# backup_dir = "/srv/baton/backups"    # default <data_dir>/backups
+# restore_drill_max_age_days = 10      # baton-restore-drill.timer's stamp older than this is a problem (0 = off; no stamp = timer not installed)
+# dispatcher_stale_min = 10            # the dispatcher has not ticked for this long (0 = off)
+# run_overdue_min = 30                 # a run still "running" this long past its deadline (0 = off)
+# sync_lag_min = 30                    # no successful Forgejo sync round for this long (0 = off)
+
+# The dispatcher starts no run while the host is short of resources (server role). 0 turns a check off.
+# [dispatch]
+# min_free_disk_percent = 10           # free space of /srv/baton and the agent home
+# min_mem_available_mb = 1536          # MemAvailable (read from /proc/meminfo, or the NUMA node files under /sys when the unit hides /proc/meminfo)
+
+# [backup]
+# prune_weeks = 0                      # 0 (default) = the VM never deletes a backup; N >= 2 = keep the newest N weekly branches (older ones are deleted
+#                                      # from the backup repo after the push). Needs the owner's decision: deploy/README.md, "Backup repo growth".
+
+# Per-run limits are applied by the runner from /etc/baton-runner/config.toml's [server] table (defaults below;
+# 0 = no limit). baton-runner.service caps the runner as a whole (MemoryMax=7G, TasksMax=8192).
+#   run_memory_mb = 3072               # memory.max of one run's cgroup
+#   run_pids_max = 2048                # pids.max of one run's cgroup
+
+# Dispatch (T-56). The defaults are fine; shown so they can be changed here (the daily and monthly
+# budgets and the per-project daily budget are also edited in Settings > Spending, which wins).
+# [dispatch]
+# monthly_usd = 300                    # budget of a month (0 = none); alerts at 50, 80 and 100 percent
+# project_daily_usd = 20               # one project's daily budget (0 = none); a project can override it in Settings
+# adaptive_caps = true                 # a run's cap = 2 x the 95th percentile of past runs of its size, $1 .. cap_usd (T-71);
+#                                      # a run stopped at such a cap is retried once at cap_usd
+# review_cap_usd = 1.0                 # cap of the autopilot's tool-less review run
+# fix_runs = 1                         # a run whose gates failed gets one automatic fix run (0 = off) (T-70)
+# [dispatch.breaker]
+# project_failures = 3                 # failures in a row that skip a project ...
+# project_skip_min = 60                # ... for this long
+# infra_failures = 3                   # infrastructure failures (engine, runner, network, host) within window_min that stop every start
+# window_min = 30
+# probe_min = 5                        # the first probe after a trip (doubles up to probe_max_min)
+# probe_max_min = 60
+# retry_min_min = 5                    # an infrastructure failure is retried after 5 to 15 minutes ...
+# retry_max_min = 15
+# retry_max = 3                        # ... at most this many times, then the item is Blocked
+
+# The agents' network (T-56, server role). Agents can reach loopback only (baton-runner.service); their way out is
+# Baton's allowlisting proxy on 127.0.0.1:7422. The allowlist below replaces the built-in one (the model APIs, npm,
+# PyPI, Go modules and GitHub release hosts; `baton egress list` prints what is in force). The engines' endpoints and
+# the Forgejo host are always added. Emergency: enabled = false plus deploy/egress-switch.sh off.
+# [egress]
+# enabled = true
+# listen = "127.0.0.1:7422"
+# allow = ["*.anthropic.com", "api.openai.com", "auth.openai.com", "chatgpt.com", "*.chatgpt.com", "generativelanguage.googleapis.com", "registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "github.com", "codeload.github.com", "objects.githubusercontent.com"]   # the built-in list; setting it replaces it
+# allow_forgejo = true
+
+# Baton's tools for agents (T-74, server role): a per-run MCP server on loopback with brain search and read
+# (read-only) and held follow-up tasks and decisions in the run's own project, reached with a per-run token.
+# [agent_tools]
+# enabled = true
+# listen = "127.0.0.1:7423"

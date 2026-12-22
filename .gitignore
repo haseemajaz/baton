@@ -1,0 +1,11 @@
+/bin/
+/internal/web/dist/*
+!/internal/web/dist/.keep
+/web/node_modules/
+/web/test-results/
+/web/playwright-report/
+*.sqlite
+*.sqlite-*
+.DS_Store
+/baton
+/.claude/

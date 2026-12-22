@@ -1,0 +1,6 @@
+// .stignore for the vault folder (installed on both sides).
+.obsidian/workspace*
+.trash
+.DS_Store
+// iCloud placeholders for files that are not downloaded. Syncing them copies junk.
+.*.icloud

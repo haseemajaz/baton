@@ -1,0 +1,98 @@
+.ap-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ap-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ap-card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.ap-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ap-row--end {
+  margin-left: auto;
+}
+.ap-note {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ap-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ap-pick label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ap-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.ap-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.ap-field textarea {
+  min-height: 64px;
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+}
+.ap-locked {
+  margin: 0;
+  padding: 8px 10px;
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ap-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ap-recent li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.ap-prod {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--amber, #b7791f);
+  border-radius: 8px;
+}
+.ap-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.ap-banner {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--red, #c0392b);
+}

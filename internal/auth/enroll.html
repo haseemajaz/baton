@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Baton - enrol</title>
+<style>
+  body { font: 15px/1.5 -apple-system, system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; color: #1c1c1e; }
+  h1 { font-size: 1.3rem; }
+  input, button { font: inherit; padding: .5rem .7rem; border-radius: 6px; border: 1px solid #c7c7cc; }
+  button { background: #1c1c1e; color: #fff; border: 0; cursor: pointer; }
+  code, pre { font: 13px ui-monospace, Menlo, monospace; background: #f2f2f7; padding: .1rem .3rem; border-radius: 4px; word-break: break-all; }
+  pre { padding: .6rem; white-space: pre-wrap; }
+  .err { color: #c00; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Baton: enrol a passkey</h1>
+<section id="start">
+  <p>This one-time link adds a passkey for this device. It works once and expires 10 minutes after <code>baton auth enroll</code>.</p>
+  <p><label>Name <input id="name" value="Passkey" maxlength="60"></label></p>
+  <p><button id="go" type="button">Create passkey</button></p>
+</section>
+<p id="msg" class="err" hidden></p>
+<section id="done" hidden>
+  <p>Passkey saved. You are signed in.</p>
+  <div id="totp" hidden>
+    <h2>Authenticator app (fallback)</h2>
+    <p>Add this secret to your authenticator app. It is shown only now.</p>
+    <pre id="secret"></pre>
+    <pre id="uri"></pre>
+  </div>
+  <div id="recovery" hidden>
+    <h2>Recovery codes</h2>
+    <p>Store these in your password manager. Each works once; they are shown only now.</p>
+    <pre id="codes"></pre>
+  </div>
+  <p><a href="/">Open Baton</a></p>
+</section>
+<script>
+"use strict";
+const dec = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const base = location.pathname.replace(/\/+$/, "");
+const $ = (id) => document.getElementById(id);
+async function post(path, body) {
+  const r = await fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, credentials: "same-origin" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+}
+async function enrol() {
+  $("msg").hidden = true;
+  const opts = await post("/begin", JSON.stringify({ name: $("name").value }));
+  const pk = opts.publicKey;
+  pk.challenge = dec(pk.challenge);
+  pk.user.id = dec(pk.user.id);
+  (pk.excludeCredentials || []).forEach((c) => { c.id = dec(c.id); });
+  const cred = await navigator.credentials.create({ publicKey: pk });
+  const res = await post("/finish", JSON.stringify({
+    id: cred.id, rawId: enc(cred.rawId), type: cred.type,
+    authenticatorAttachment: cred.authenticatorAttachment || undefined,
+    clientExtensionResults: cred.getClientExtensionResults(),
+    response: {
+      clientDataJSON: enc(cred.response.clientDataJSON),
+      attestationObject: enc(cred.response.attestationObject),
+      transports: cred.response.getTransports ? cred.response.getTransports() : [],
+    },
+  }));
+  $("start").hidden = true;
+  $("done").hidden = false;
+  if (res.totp) {
+    $("totp").hidden = false;
+    $("secret").textContent = res.totp.secret;
+    $("uri").textContent = res.totp.uri;
+  }
+  if (res.recovery_codes) {
+    $("recovery").hidden = false;
+    $("codes").textContent = res.recovery_codes.join("\n");
+  }
+}
+$("go").addEventListener("click", () => {
+  enrol().catch((e) => { $("msg").textContent = String(e.message || e); $("msg").hidden = false; });
+});
+</script>
+</body>
+</html>

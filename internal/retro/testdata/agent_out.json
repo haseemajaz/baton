@@ -1,0 +1,47 @@
+{
+  "proposals": [
+    {
+      "title": "Shorten the review rule",
+      "observation": "avg_context 182k, up 20% on last week",
+      "change_target": "kit/workflow.md",
+      "diff": "--- a/kit/workflow.md\n+++ b/kit/workflow.md\n@@ -3,3 +3,3 @@\n - one\n-- two\n+- two, shorter\n - three\n",
+      "expected_effect": "avg_context -10%",
+      "metric": "avg_context",
+      "revert_if": "avg_context rises",
+      "lesson": "Long always-loaded rules cost context on every turn."
+    },
+    {
+      "title": "Add a cheap search skill",
+      "observation": "opus_share 0.92",
+      "change_target": "kit/skills/cheap/SKILL.md",
+      "diff": "--- /dev/null\n+++ b/kit/skills/cheap/SKILL.md\n@@ -0,0 +1,2 @@\n+# Cheap\n+Use the explorer agent for search.\n",
+      "expected_effect": "opus_share below 0.8",
+      "metric": "opus_share",
+      "revert_if": "cost_per_done rises 10%",
+      "lesson": ""
+    },
+    {
+      "title": "Rename the workflow heading",
+      "observation": "cost_per_done 4.10 USD",
+      "change_target": "kit/workflow.md",
+      "diff": "--- kit/workflow.md\t2026-12-18 10:00:00\n+++ kit/workflow.md\t2026-12-18 10:05:00\n@@ -1,1 +1,1 @@\n-# Workflow\n+# Workflow (short)\n",
+      "expected_effect": "none measurable",
+      "metric": "cost_per_done",
+      "revert_if": "never",
+      "lesson": ""
+    },
+    {
+      "title": "Fourth proposal is dropped",
+      "observation": "x",
+      "change_target": "kit/workflow.md",
+      "diff": "--- a/kit/workflow.md\n+++ b/kit/workflow.md\n@@ -5 +5 @@\n-- three\n+- three!\n",
+      "expected_effect": "x",
+      "metric": "cost_week",
+      "revert_if": "x",
+      "lesson": ""
+    }
+  ],
+  "lessons": [
+    "Sessions over 150k context cost 3x per done item."
+  ]
+}

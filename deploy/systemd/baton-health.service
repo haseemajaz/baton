@@ -1,0 +1,43 @@
+[Unit]
+Description=Baton health check (units, disk, backup age, local /healthz); alerts on change only
+Documentation=file:///srv/baton/repos/baton/deploy/README.md
+# It cannot check itself while running; a failed run is alerted here and cleared by the next healthy one.
+OnFailure=baton-alert@%n.service
+
+[Service]
+# `baton health` records an alert when a problem appears and clears it when it is gone;
+# it says nothing in between. Exit status 0 even with problems: it fails only when it
+# cannot read its config or record an alert (OnFailure= then sends a message).
+Type=oneshot
+User=baton
+Group=baton
+WorkingDirectory=/srv/baton
+Environment=HOME=/srv/baton
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:/srv/baton/go/bin
+ExecStart=/usr/local/lib/baton/baton health
+TimeoutStartSec=2min
+
+# Hardening, as baton-alert@.service, except ProtectProc= and ProcSubset=: `systemctl show`
+# (the unit states of other services, allowed for any user) looks at /proc/1 to tell whether
+# it runs in a chroot, which ProtectProc=invisible hides. Everything else stays.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/baton
+ProtectHome=yes
+InaccessiblePaths=-/etc/cloudflared -/var/lib/tailscale -/home/ubuntu -/root
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077

@@ -1,0 +1,431 @@
+## Baton configuration: every key with its built-in default.
+##
+## Copy this file to ~/.config/baton/config.toml (Linux server: the service user's ~/.config/baton/config.toml)
+## and remove the "# " in front of the keys and tables you want to change. Lines that start with "##" are
+## documentation. A key left commented keeps the value shown here, unless the text says what an unset key does.
+## Top-level keys must stay above the first [table]. Generated from internal/config by `make example-config`;
+## do not edit by hand. Hosts, addresses and names below are placeholders.
+
+## Role is "local" (default), "server" or "satellite".
+# role = "local"
+
+# excludes = ["*.tgz", "*.zip", "*-backup*", "*.baseline-*", "test", "git", "node_modules", ".venv"]
+
+# vault_path = "~/Documents/Brain"
+
+# data_dir = "~/.local/share/baton"
+
+# baton_repo = "~/code/baton"
+
+# port = 7420
+
+# retro_day = "Sunday"
+
+# retro_time = "21:00"
+
+## RetroBranch is the only branch of the baton repo retro applies commit on.
+# retro_branch = "main"
+
+## WorkProfileName is the root profile of work projects: on a satellite
+## they stay on the machine, send only day totals (unless uploads are
+## switched on) and cannot move to the server. The server must use the
+## same name to recognise them.
+# work_profile_name = "work"
+
+## RestrictedTerms are words that must never reach Telegram, the chat
+## model, the daily digest or the agents' brain tools (matched in any
+## case anywhere in a text, so a note, project or task that mentions one
+## stays inside Baton). A work_profile_name set in this file counts as a
+## restricted term too. Default: none.
+# restricted_terms = ["acme"]
+
+## OwnerHandle is the @handle Baton writes for items owned by the human
+## (any @handle but @agent marks such an item when read).
+# owner_handle = "owner"
+
+## VaultName is the Obsidian vault name used in obsidian:// links
+## (default: the base name of VaultPath).
+# vault_name = "Brain"
+
+## BrainLockDir holds the per-note flock files shared with every other
+## tool that writes the vault; they must all use the same directory.
+# brain_lock_dir = "~/.cache/baton/brain-locks"
+
+## ServerCfg configures the server role (the cloud VM). Secrets are never
+## stored here: they are read from files in CredentialsDir.
+# [server]
+
+## Identity is who vouches for the browser: IdentityAccess (Cloudflare Access in front, then a Baton
+## session) or IdentityPasskey (Baton alone: a passkey session, no Access). "" = access when access_team or
+## access_aud is set; with neither, the server role refuses to start (IdentityMode).
+# identity = "passkey"
+
+## TrustedProxy is the IP of the reverse proxy whose X-Forwarded-For Baton reads, for log lines only
+## ("" = trust no forwarding header).
+# trusted_proxy = "127.0.0.1"
+
+# public_host = "baton.example.com"
+
+# access_team = "example-team"
+
+# access_aud = "<application audience tag>"
+
+# allowed_email = "you@example.com"
+
+## AccessServiceClientID is the client ID (not the secret) of the
+## Cloudflare Access service token the Mac satellite uses; Access puts it
+## in the JWT's common_name. Optional: empty refuses every service token,
+## which turns the satellite link (/api/sat/*) off.
+# access_service_client_id = "<service token client id>.access"
+
+# repos_dir = "/srv/baton/repos"
+
+# worktrees_dir = "/srv/baton/worktrees"
+
+# forgejo_url = "https://git.example.com"
+
+# forgejo_owner = "baton"
+
+## ForgejoAdoptOwners lists other Forgejo organisations whose existing
+## repos Baton adopts on a home move instead of creating a duplicate in
+## ForgejoOwner. Empty = adoption off. The bot must be a
+## team member with Write in each, never owner or admin.
+# forgejo_adopt_owners = ["team"]
+
+# telegram_chat = "<chat id>"
+
+# credentials_dir = "/etc/baton/credentials"
+
+## AgentHome is the home of user baton-agent: agent runs work in
+## work/<run>, log to logs/<run> and leave out/<run>.bundle there, and
+## its .claude and .codex logs are ingested for costs.
+# agent_home = "/srv/agent"
+
+## RunnerSocket is the unix socket of `baton runner`. On the VM systemd
+## owns it (baton-runner.socket: root, group baton, 0660), so only Baton
+## can connect and no agent can replace it.
+# runner_socket = "/run/baton-runner.sock"
+
+## BatonUser is the user `baton serve` runs as; the runner accepts
+## connections from this user's uid only.
+# baton_user = "baton"
+
+## AgentUser is the user every agent, git and gate process of a run
+## runs as (the runner itself runs as another user, baton-runner).
+# agent_user = "baton-agent"
+
+## RunMemoryMB and RunPidsMax are the limits (memory.max, pids.max) of
+## every run's own cgroup in the runner, so one runaway test or fork bomb
+## ends that run and not the VM. 0 = no limit of that kind.
+# run_memory_mb = 3072
+
+# run_pids_max = 2048
+
+## SatelliteCfg configures the satellite role (the Mac talking to the server).
+# [satellite]
+
+# server_url = "https://baton.example.com"
+
+# device = "laptop"
+
+## Headless makes `baton serve` open no HTTP listener (no local UI);
+## the owner uses the server's UI. Everything else keeps running: the
+## dispatcher for Mac-homed projects, ingest, the outbox export and push,
+## and the server's commands.
+# headless = false
+
+## WatchdogMin: the Mac alerts (notification, and Telegram when the Mac has
+## its own bot token) when the server has not answered for this many
+## minutes (0 turns the watchdog off). WatchdogTelegramChat is the chat
+## the Mac's own bot (credential watchdog-telegram-token) writes to; with
+## either missing the Mac only shows a notification.
+# watchdog_min = 10
+
+# watchdog_telegram_chat = "<chat id>"
+
+## Root is a workspace folder with its standards profile.
+# [[roots]]
+
+# path = "~/code"
+
+# profile = "private"
+
+## Models names the model used for each agent role.
+# [models]
+
+# explorer = "haiku"
+
+# reviewer = "sonnet"
+
+# reviewer_deep = "opus"
+
+# implementer_small = "sonnet"
+
+# retro = "opus"
+
+# dispatch_small = "claude-sonnet-5-5"
+
+# dispatch_large = "claude-opus-5-5"
+
+## Subagent is the Claude Code default for subagents whose definition
+## names no model (general-purpose); set as CLAUDE_CODE_SUBAGENT_MODEL.
+# subagent = "sonnet"
+
+## Dispatch configures the stage-2 dispatcher that runs @agent backlog items
+## unattended. Money is API-equivalent USD; sizes are "s", "m", "l".
+# [dispatch]
+
+# enabled = true
+
+# daily_usd = 50.0
+
+# concurrency = 2
+
+# per_project = 1
+
+# codex_runs_per_day = 6
+
+# max_unreviewed = 3
+
+# cap_usd = { l = 15.0, m = 8.0, s = 3.0 }
+
+# timeout_min = { l = 90, m = 45, s = 20 }
+
+# notify = true
+
+## TimeZone is the IANA zone the monthly budget counts months in, the
+## same on the VM and the Mac (a satellite follows the server's). Unset:
+## the host's own zone (TZ, /etc/localtime), else UTC.
+# time_zone = "Europe/Berlin"
+
+## MinFreeDiskPercent and MinMemAvailableMB: the dispatcher starts no run
+## while the free share of the disk holding the work dirs is below the
+## first or MemAvailable is below the second (the reason shows in the
+## dispatch status). 0 turns that check off.
+# min_free_disk_percent = 10
+
+# min_mem_available_mb = 1536
+
+## MonthlyUSD is the pooled monthly budget (0 = none; the built-in default is a hard stop at
+## 300). ProjectDailyUSD is what one project's runs may spend per day (0 = no per-project cap);
+## The owner overrides it per project in Settings.
+# monthly_usd = 300.0
+
+# project_daily_usd = 20.0
+
+## AdaptiveCaps sizes a run's cost cap from the project's (or all projects') past runs of the same
+## size: twice their 95th percentile, at least $1 and at most the size's cap_usd. Off = the
+## size's cap_usd as before.
+# adaptive_caps = true
+
+## ReviewCapUSD is the cap of the autopilot's tool-less review run (R-review-*), which reads one
+## diff and answers.
+# review_cap_usd = 1.0
+
+## FixRuns is how many automatic fix runs (0 or 1) a run whose gates failed gets before its item
+## is Blocked.
+# fix_runs = 1
+
+## Breaker holds the failure circuit breaker.
+# [dispatch.breaker]
+
+## ProjectFailures consecutive failed runs in one project skip it for ProjectSkipMin minutes.
+# project_failures = 3
+
+# project_skip_min = 60
+
+## InfraFailures infrastructure failures (in any projects) within WindowMin minutes trip the
+## global breaker: no run, routine or autopilot step starts until a probe succeeds (first
+## ProbeMin minutes after the trip, doubling up to ProbeMaxMin) or the owner resets it.
+# infra_failures = 3
+
+# window_min = 30
+
+# probe_min = 5
+
+# probe_max_min = 60
+
+## An item whose run failed for an infrastructure reason goes back to Ready and waits
+## RetryMinMin to RetryMaxMin minutes (random), at most RetryMax times before it is Blocked.
+# retry_min_min = 5
+
+# retry_max_min = 15
+
+# retry_max = 3
+
+## Egress restricts what the agents of the server role can reach on the network: their processes
+## may connect to loopback only and use Baton's allowlisting proxy (internal/egress) for the
+## hosts below. Default on in the server role; off elsewhere (nothing runs in a runner there).
+# [egress]
+
+## Enabled nil = on in the server role. false is the emergency switch: no proxy, no proxy
+## variables (also lift the unit's IPAddressDeny, deploy/egress-switch.sh off).
+# enabled = true
+
+## Listen is the proxy's address (loopback only).
+# listen = "127.0.0.1:7422"
+
+## Allow replaces the built-in list of hosts (egress.DefaultAllow): "host" (ports 80 and 443),
+## "host:port", "*.suffix". The engines' API hosts are always added; the Forgejo host only with allow_forgejo.
+# allow = ["registry.npmjs.org", "pypi.org", "*.pythonhosted.org"]
+
+## AllowForgejo (default false) lets agents reach the Forgejo host (https and git over ssh). Off keeps
+## the reach agents had before the proxy (no tailnet); Baton moves their work as bundles, not through Forgejo.
+# allow_forgejo = false
+
+## AgentTools configures Baton's per-run MCP server for agents in the server role (
+## internal/agenttools): read-only brain tools and held follow-up tasks and decisions in the run's own
+## project, reached on loopback with a per-run token.
+# [agent_tools]
+
+## Enabled nil = on in the server role; false runs agents without the tools.
+# enabled = true
+
+## Listen is the endpoint's address (loopback only).
+# listen = ""
+
+## Engines configures the agent engines besides Claude and Codex. Which
+## engine runs which work (routing) is set in the Models view and stored in
+## the state database; these are the machine's settings.
+# [engines]
+
+## Bins overrides an engine's binary (engine id -> path or name on PATH).
+# bins = {}
+
+## AntigravityPTY runs agy under a pseudo-terminal (default true: agy -p
+## is reported to hang without one).
+# antigravity_pty = true
+
+## AntigravityIdleMin kills agy after that many minutes without output;
+## AntigravityHardMin bounds a run below its size's timeout.
+# antigravity_idle_min = 10
+
+# antigravity_hard_min = 60
+
+## Retention bounds what grows without a limit. 0 keeps everything of that kind.
+# [retention]
+
+## EventDays: events and brain_events rows older than this are deleted by
+## `baton prune` (weekly job), which then vacuums the database.
+# event_days = 90
+
+## AgentFileDays: the runner deletes the logs and bundles of finished runs
+## (agent_home/logs/<run>, agent_home/out/<run>.bundle) older than this.
+# agent_file_days = 30
+
+## UsageRollupDays: usage rows older than this are folded into one row per tool, session,
+## project, model, device, local day and priced/unpriced (no per-message rows).
+# usage_rollup_days = 30
+
+## GateRunDays: gate_runs rows older than this are deleted.
+# gate_run_days = 90
+
+## SessionDays: sessions, agent_sessions and acknowledged satellite commands
+## older than this are deleted.
+# session_days = 90
+
+## OutboxMax caps the satellite's outbox (oldest rows go first).
+# outbox_max = 50000
+
+## Health configures `baton health` (baton-health.timer, server role).
+# [health]
+
+## DiskPercent: a filesystem used above this share (of /, /srv) is a problem.
+# disk_percent = 85
+
+## BackupMaxAgeHours: the newest backup file older than this is a problem
+## (checked only when BackupDir holds backups).
+# backup_max_age_hours = 36
+
+## RestoreDrillMaxAgeDays: the weekly restore drill's stamp older than this is a problem
+## (0 = off; no stamp = the drill timer is not installed, not checked).
+# restore_drill_max_age_days = 10
+
+## BackupDir is where baton-backup.service writes; "" = <data_dir>/backups.
+# backup_dir = "/var/backups/baton"
+
+## DispatcherStaleMin: the dispatcher's last tick older than this is a
+## problem (0 = off). RunOverdueMin: a running run older than its size's
+## timeout plus this is a problem. SyncLagMin: the newest Mac sync older
+## than this is a problem (0 = off; checked only when a Mac ever synced).
+# dispatcher_stale_min = 10
+
+# run_overdue_min = 30
+
+# sync_lag_min = 30
+
+## Backup configures `baton backup`.
+# [backup]
+
+## PruneWeeks: after a push, the weekly backup branches (backups-YYYY-Www) beyond the
+## newest PruneWeeks are deleted from the remote and the local clone. 0 (the default)
+## deletes nothing: the VM only ever appends to the backup repo. Turning it on lets whoever
+## holds the deploy key delete old backups (the owner's decision, deploy/README.md step 10).
+# prune_weeks = 0
+
+## GitCfg is the identity of the commits Baton makes itself (merge commits,
+## bookkeeping commits, agent commits on the VM) in a repo that sets none of
+## its own. Both keys or neither; with neither, such a repo's commit fails with
+## a message naming these keys. The server role requires both. A name_rule forces the
+## name for the repos it matches.
+# [git]
+
+# name = "Baton"
+
+# email = "baton@example.com"
+
+## NameRules force the commit name in the repos of some projects whatever the repo or the
+## default says (for example a team name for one customer's repos).
+# [[git.name_rule]]
+
+# match = "labs"
+
+# name = "Labs Team"
+
+## Orchestrator configures Ask, the one chat that routes the owner's messages (server role).
+# [orchestrator]
+
+## Model is the claude --model value (default "sonnet").
+# model = "sonnet"
+
+## PerMessageUSD is the most one model call may cost; the call gets it as
+## --max-budget-usd. A message takes one call, or two when the first
+## answer was unusable and a retry fits under DailyUSD, so a message may
+## spend up to twice this. A message that finds today's spending at or
+## over DailyUSD is answered by the rules fallback without a call.
+# per_message_usd = 0.2
+
+# daily_usd = 5.0
+
+## InvestigateUSD is the cap of one read-only investigation run the chat starts; it counts
+## in the agent budget like any run.
+# investigate_usd = 1.0
+
+## InvestigateModel is the model of an investigation run (size s; default sonnet).
+# investigate_model = "sonnet"
+
+## Telegram configures the two-way Telegram chat (server role).
+# [telegram]
+
+## Model is the claude --model value (default "sonnet").
+# model = "sonnet"
+
+## MergeReportMinutes is how long the autopilot's merge reports are collected into one summary
+## message; 0 = 30.
+# merge_report_minutes = 0
+
+## Audit configures `baton audit`.
+# [audit]
+
+## Identity lists the git identity rules checked in each project.
+# [[audit.identity]]
+
+# profile = "work"
+
+# path_contains = "/labs"
+
+# email = "you@example.com"
+
+# not_email = "you@example.com"
+
+# name = "Your Name"

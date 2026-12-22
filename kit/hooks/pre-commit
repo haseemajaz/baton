@@ -1,0 +1,27 @@
+#!/bin/sh
+# baton-managed pre-commit hook. Installed by "baton init"; uninstalling restores the chained hook.
+# A hook that existed before baton is kept as baton-chained/pre-commit and runs first
+# (same file name, so hooks that dispatch on "$(basename "$0")" keep working).
+# baton_bin is the absolute baton path set at install time; PATH is only the fallback
+# because GUI git clients often run hooks with a minimal PATH.
+baton_bin=''
+chained="$(dirname "$0")/baton-chained/pre-commit"
+if [ -x "$chained" ]; then
+  "$chained" "$@" || exit $?
+fi
+if [ -n "$baton_bin" ] && [ -x "$baton_bin" ]; then
+  exec "$baton_bin" check --staged --hook
+fi
+if command -v baton >/dev/null 2>&1; then
+  exec baton check --staged --hook
+fi
+echo "pre-commit: WARNING: baton not found${baton_bin:+ at $baton_bin} or on PATH; baton checks (TLS, policy) skipped" >&2
+if command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: running gitleaks directly" >&2
+  if gitleaks git --help >/dev/null 2>&1; then
+    exec gitleaks git --pre-commit --staged --redact --no-banner .
+  fi
+  exec gitleaks protect --staged --redact --no-banner
+fi
+echo "pre-commit: WARNING: gitleaks not found either; this commit is NOT checked for secrets" >&2
+exit 0

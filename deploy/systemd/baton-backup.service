@@ -1,0 +1,48 @@
+[Unit]
+Description=Baton encrypted backup (state, credentials, config.toml and the Syncthing identity, age to the recipient credential)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+# A failure is recorded and sent to Telegram (baton-alert@.service); baton-health.timer clears it once the unit is healthy.
+OnFailure=baton-alert@%n.service
+
+[Service]
+Type=oneshot
+User=baton
+Group=baton
+WorkingDirectory=/srv/baton
+Environment=HOME=/srv/baton
+# Root-owned dirs first; /srv/baton/go/bin (agent-writable, `go install`) only at the end.
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:/srv/baton/go/bin
+# The backup repo is a clone of the Forgejo backup repo (outside org baton, own deploy key); see deploy/README.md, step 10.
+# Backups go to one orphan branch per ISO week (backups-YYYY-Www); nothing is deleted unless [backup] prune_weeks is set in config.toml (deploy/README.md, "Backup repo growth").
+ExecStart=/usr/local/lib/baton/baton backup --to /srv/baton/backups --keep 14
+TimeoutStartSec=15min
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/baton
+ProtectHome=yes
+# Other users' processes are invisible, and /proc shows processes only (no /proc/sys,
+# /proc/cpuinfo, /proc/meminfo; /proc/self stays). Not yet tried with every agent tool:
+# if one breaks, deploy/README.md (Hardening) has the drop-in that relaxes ProcSubset.
+ProtectProc=invisible
+ProcSubset=pid
+# Secrets of other services and the admin's homes (ProtectHome covers /home and /root
+# already; listed so a later ProtectHome change cannot open them).
+InaccessiblePaths=-/etc/cloudflared -/var/lib/tailscale -/home/ubuntu -/root
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077

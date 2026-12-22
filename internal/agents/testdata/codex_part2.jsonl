@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-18T10:00:06.000Z","type":"response_item","payload":{"type":"custom_tool_call","status":"completed","call_id":"p2","name":"apply_patch","input":"*** Begin Patch\n*** End Patch"}}
+{"timestamp":"2026-12-18T10:00:07.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"DONE SECRET"}}

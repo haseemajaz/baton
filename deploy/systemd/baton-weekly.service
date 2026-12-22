@@ -1,0 +1,51 @@
+[Unit]
+Description=Baton weekly maintenance (prune, scan, ingest, audit, followups, retro)
+After=network-online.target
+Wants=network-online.target
+# A failure is recorded and sent to Telegram (baton-alert@.service); baton-health.timer clears it once the unit is healthy.
+OnFailure=baton-alert@%n.service
+
+[Service]
+Type=oneshot
+User=baton
+Group=baton
+WorkingDirectory=/srv/baton
+Environment=HOME=/srv/baton
+# Root-owned dirs first; /srv/baton/go/bin (agent-writable, `go install`) only at the end.
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:/srv/baton/go/bin
+# Same order as the Mac's launchd job (prune first: it is quick and keeps the database small).
+# A failing step does not stop the next one, but the unit fails when any step did, so
+# OnFailure= (baton-alert@.service) tells the owner. Steps are never run in a pipe or in the
+# background; "|| rc=1" is the only logic ($$ is systemd's escape for the shell's $).
+ExecStart=/bin/sh -c 'rc=0; /usr/local/lib/baton/baton prune || rc=1; /usr/local/lib/baton/baton scan || rc=1; /usr/local/lib/baton/baton ingest || rc=1; /usr/local/lib/baton/baton audit --all || rc=1; /usr/local/lib/baton/baton followups || rc=1; /usr/local/lib/baton/baton retro || rc=1; exit $$rc'
+TimeoutStartSec=3h
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/baton
+ProtectHome=yes
+# Other users' processes are invisible, and /proc shows processes only (no /proc/sys,
+# /proc/cpuinfo, /proc/meminfo; /proc/self stays). Not yet tried with every agent tool:
+# if one breaks, deploy/README.md (Hardening) has the drop-in that relaxes ProcSubset.
+ProtectProc=invisible
+ProcSubset=pid
+# Secrets of other services and the admin's homes (ProtectHome covers /home and /root
+# already; listed so a later ProtectHome change cannot open them).
+InaccessiblePaths=-/etc/cloudflared -/var/lib/tailscale -/home/ubuntu -/root
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+# As baton.service: new repo objects (retro commits) stay readable for the agents' group.
+UMask=0027

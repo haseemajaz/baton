@@ -1,0 +1,11 @@
+[Unit]
+Description=Baton nightly backup
+
+[Timer]
+# Runs in the system time zone (bootstrap.sh --timezone / BATON_TIMEZONE, default UTC).
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

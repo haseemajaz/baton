@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do not post secrets, tokens, host names or private repository contents.
+        A security problem goes to a private report (see SECURITY.md), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands or clicks, starting from a fresh `baton demo` project if you can.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Baton version
+      description: Output of `baton version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options: [local, server, satellite]
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and architecture
+      placeholder: macOS 15 arm64, Ubuntu 24.04 amd64
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `baton doctor` (redact anything private)
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines (redact anything private)
+      render: text

@@ -1,0 +1,270 @@
+/* Models view: engines, profiles and the routing table. Reuses theme.css tokens and classes. */
+
+.mdl-banner {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgb(255 181 71 / 0.08);
+  border: 1px solid rgb(255 181 71 / 0.3);
+  color: #ffd9a0;
+  font-size: 13px;
+}
+.mdl-notes {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.mdl-section-note {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* engines */
+.mdl-engines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 12px;
+}
+.mdl-engine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--card-2);
+  border: 1px solid var(--border);
+}
+.mdl-engine[data-ready="false"] {
+  border-color: rgb(255 181 71 / 0.28);
+}
+.mdl-engine[data-enabled="false"] .mdl-engine__name {
+  color: var(--text-2);
+}
+.mdl-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.mdl-engine__name {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.mdl-head .spacer {
+  flex: 1;
+}
+.mdl-line {
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.mdl-line--warn {
+  color: #ffd9a0;
+}
+.mdl-creds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mdl-cred {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+}
+.mdl-cred__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.mdl-cred__detail {
+  font-size: 12.5px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.mdl-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.mdl-limit progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.mdl-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.mdl-foot .spacer {
+  flex: 1;
+}
+.mdl-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.mdl-engine details {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mdl-engine summary {
+  cursor: pointer;
+}
+.mdl-engine dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+}
+.mdl-engine dd {
+  margin: 0;
+}
+
+/* profiles */
+.mdl-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+
+/* routing */
+.mdl-size {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.mdl-size:first-of-type {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+.mdl-size h3 {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.mdl-role {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+}
+.mdl-role__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mdl-role__head h4 {
+  font-size: 13.5px;
+}
+.mdl-target {
+  display: grid;
+  grid-template-columns:
+    76px minmax(120px, 1fr) minmax(100px, 0.8fr) minmax(150px, 1.4fr)
+    auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.mdl-target .field {
+  min-height: 38px;
+  min-width: 0;
+  width: 100%;
+}
+.mdl-target__tag {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mdl-target__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.mdl-fallbacks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mdl-flags {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  color: #ffd9a0;
+}
+.mdl-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.mdl-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgb(255 107 122 / 0.08);
+  border: 1px solid rgb(255 107 122 / 0.3);
+  font-size: 13px;
+}
+.mdl-ok {
+  color: var(--green);
+  font-size: 13px;
+}
+.mdl-fail {
+  color: #ffc2c9;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .mdl-target {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mdl-flags {
+    grid-column: 1 / -1;
+  }
+}
+
+.mdl-spend {
+  display: grid;
+  gap: 6px;
+}
+.mdl-spend__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* phone: the card minimums would be wider than the screen */
+@media (max-width: 860px) {
+  .mdl-engines,
+  .mdl-profiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

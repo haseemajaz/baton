@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1766138400000,"sessionID":"ses_err","part":{"type":"step-start"}}
+{"type":"error","timestamp":1766138401000,"sessionID":"ses_err","error":{"name":"ProviderAuthError","data":{"providerID":"openrouter","message":"No auth credentials found"}}}

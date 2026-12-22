@@ -1,0 +1,7 @@
+{"timestamp":"2026-12-11T09:00:00.000Z","ordinal":0,"type":"session_meta","payload":{"id":"cx-1","cwd":"/work/personal/beta","cli_version":"0.99.0"}}
+{"timestamp":"2026-12-11T09:00:01.000Z","ordinal":1,"type":"event_msg","payload":{"type":"token_count","info":null}}
+{"timestamp":"2026-12-11T09:00:02.000Z","ordinal":2,"type":"turn_context","payload":{"model":"gpt-5.6-sol","cwd":"/work/personal/beta"}}
+{"timestamp":"2026-12-11T09:00:03.000Z","ordinal":3,"type":"event_msg","payload":{"type":"item_completed","content_token_count":75}}
+{"timestamp":"2026-12-11T09:00:04.000Z","ordinal":4,"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":25733,"cached_input_tokens":6400,"cache_write_input_tokens":0,"output_tokens":190,"reasoning_output_tokens":62,"total_tokens":25923},"last_token_usage":{"input_tokens":25733,"cached_input_tokens":6400,"cache_write_input_tokens":0,"output_tokens":190,"reasoning_output_tokens":62,"total_tokens":25923}}}}
+{"timestamp":"2026-12-11T09:00:05.000Z","ordinal":5,"type":"something_new","payload":{"type":"token_count"}}
+{"timestamp":"2026-12-11T09:00:06.000Z","ordinal":6,"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":62408,"cached_input_tokens":41600,"cache_write_input_tokens":0,"output_tokens":246,"reasoning_output_tokens":82,"total_tokens":62654},"last_token_usage":{"input_tokens":36675,"cached_input_tokens":35200,"cache_write_input_tokens":0,"output_tokens":56,"reasoning_output_tokens":20,"total_tokens":36731}}}}

@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOLANGCI_LINT_VERSION: v2.16.0
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  NODE_VERSION: "26"
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the UI (embedded in the binary)
+        run: make ui
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal)" || (gofmt -l cmd internal; exit 1)
+      - name: go vet
+        run: go vet ./...
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+      - name: go test (Linux, race detector)
+        run: go test -race ./...
+      - name: Generated files are up to date (third-party notices, example configuration)
+        run: |
+          go run ./cmd/release-tool notices -check
+          go run ./cmd/release-tool example-config -check
+      - name: Build linux/amd64 and linux/arm64
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/baton-linux-amd64 ./cmd/baton
+          GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/baton-linux-arm64 ./cmd/baton
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  # The quickstart path (docs/quickstart.md steps 1 and 2) on both systems the releases cover.
+  quickstart:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make ui && make build
+      - name: doctor, demo, list, serve
+        run: scripts/smoke-quickstart.sh bin/baton
+
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: shellcheck deploy/*.sh deploy/syncthing/*.sh install.sh scripts/build-release.sh
+      - name: deploy tests (fakes only, no VM)
+        run: bash deploy/deploy_test.sh
+
+  # Private terms must not come back into this repository. The list of terms is NOT in the repository (a
+  # published hash of a name can be reversed): it is the repository secret PUBLIC_DENYLIST (one term per
+  # line), with the reviewed harmless hits in the optional secret PUBLIC_ALLOWLIST (`term | path:<glob> |
+  # reason`). The job runs on pushes to main only: secrets are not given to pull requests from forks,
+  # and a pull request must not be able to print them. The output never names a term, an allowlist
+  # reason or a user name: a finding is a path:line and a short id (the start of the term's SHA-256), to
+  # be matched against the list by the maintainer. Without the secret the job says so and is skipped,
+  # which is not a pass: the maintainer scans before publishing (scripts/export-public.sh).
+  denylist:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUBLIC_DENYLIST: ${{ secrets.PUBLIC_DENYLIST }}
+      PUBLIC_ALLOWLIST: ${{ secrets.PUBLIC_ALLOWLIST }}
+    steps:
+      - name: Denylist secret present?
+        run: |
+          if [ -z "${PUBLIC_DENYLIST:-}" ]; then
+            echo "::notice title=Denylist scan skipped::the repository secret PUBLIC_DENYLIST is not set; nothing was scanned"
+            echo "SCAN=skip" >> "$GITHUB_ENV"
+          else
+            echo "SCAN=run" >> "$GITHUB_ENV"
+          fi
+      - if: env.SCAN == 'run'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: env.SCAN == 'run'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Scan the tree for denylisted terms
+        if: env.SCAN == 'run'
+        run: go run ./cmd/release-tool denyscan -redact -env PUBLIC_DENYLIST -allow-env PUBLIC_ALLOWLIST .
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (pinned, checksum verified)
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "/tmp/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  /tmp/$f" | sha256sum -c -
+          tar -xzf "/tmp/$f" -C /tmp gitleaks
+      - name: Scan history and tree
+        run: |
+          /tmp/gitleaks git --redact --no-banner .
+          /tmp/gitleaks dir --redact --no-banner .

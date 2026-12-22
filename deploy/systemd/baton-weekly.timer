@@ -1,0 +1,11 @@
+[Unit]
+Description=Baton weekly maintenance, Sunday evening
+
+[Timer]
+# Runs in the system time zone (bootstrap.sh --timezone / BATON_TIMEZONE, default UTC).
+OnCalendar=Sun *-*-* 21:00:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

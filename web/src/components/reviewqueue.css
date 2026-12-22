@@ -1,0 +1,92 @@
+/* Review queue (T-73). Reuses .card, .pill and .btn from theme.css; only additions here. */
+
+.rq {
+  flex: none;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+}
+.rq-body {
+  max-height: 40vh;
+  overflow: auto;
+}
+.rq-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rq-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.rq-head > :last-child {
+  margin-left: auto;
+}
+.rq-sub {
+  margin: 14px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rq-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.rq-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.rq-title {
+  font-size: 13.5px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.rq-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.pill[data-status="warn"] {
+  color: var(--amber);
+  background: rgb(255 196 87 / 0.12);
+}
+.rq-findings {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.rq-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.rq-preview {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  max-height: 240px;
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  .rq-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rq-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

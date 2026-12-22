@@ -1,0 +1,45 @@
+[Unit]
+Description=Baton weekly restore drill (newest backup: format, off-host copy and, with a drill key, decrypt and integrity check)
+Documentation=file:///srv/baton/repos/baton/deploy/README.md
+After=network-online.target tailscaled.service
+Wants=network-online.target
+# A failure is recorded and sent to Telegram (baton-alert@.service); baton-health.timer clears it
+# once the unit is healthy, and raises its own alert when the drill has not passed for 10 days.
+OnFailure=baton-alert@%n.service
+
+[Service]
+Type=oneshot
+User=baton
+Group=baton
+WorkingDirectory=/srv/baton
+Environment=HOME=/srv/baton
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# The scratch copy of the database holds everything the backup holds: it lives in this unit's
+# private /tmp, is 0700, and the script removes it on every exit path.
+ExecStart=/usr/local/lib/baton/restore-drill.sh
+TimeoutStartSec=15min
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+# The success stamp is written into the backup dir.
+ReadWritePaths=/srv/baton/backups
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=pid
+InaccessiblePaths=-/etc/cloudflared -/var/lib/tailscale -/home/ubuntu -/root
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077

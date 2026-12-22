@@ -1,0 +1,11 @@
+# Locally managed Cloudflare Tunnel for Baton. Render with sed (see deploy/README.md):
+#   @TUNNEL_ID@  the UUID printed by `cloudflared tunnel create baton`
+#   @HOSTNAME@   the public host, for example baton.example.com
+# Install as /etc/cloudflared/config.yml (root:cloudflared, mode 0640).
+tunnel: @TUNNEL_ID@
+credentials-file: /etc/cloudflared/@TUNNEL_ID@.json
+no-autoupdate: true
+ingress:
+  - hostname: @HOSTNAME@
+    service: http://127.0.0.1:7420
+  - service: http_status:404

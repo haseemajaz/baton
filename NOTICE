@@ -1,0 +1,7 @@
+Baton
+Copyright 2026 Martin Kadlček
+
+This product includes software developed by Martin Kadlček.
+
+Third-party Go modules (listed in go.mod) and npm packages (listed in
+web/package-lock.json) are distributed under their own licenses.

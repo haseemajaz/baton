@@ -1,0 +1,130 @@
+[Unit]
+Description=Baton agent runner (baton runner as user baton-runner, agents as baton-agent)
+Documentation=file:///srv/baton/repos/baton/deploy/README.md
+# The socket is baton-runner.socket's (root-owned, group baton, 0660); the runner takes it
+# from systemd (socket activation) and never makes one of its own here.
+Requires=baton-runner.socket
+After=network-online.target baton-runner.socket
+Wants=network-online.target
+# A failure is recorded and sent to Telegram (baton-alert@.service); baton-health.timer clears it once the unit is healthy.
+OnFailure=baton-alert@%n.service
+# A crash loop ends in "failed" (so OnFailure= fires) instead of restarting for ever: more than 10 starts in 5 minutes.
+# A deploy restarts the unit once or twice, far below that.
+StartLimitIntervalSec=5min
+StartLimitBurst=10
+
+[Service]
+Type=simple
+# The runner is a user of its own: it owns this unit's cgroup subtree, work/, logs/, out/ and
+# the stored Codex login (StateDirectory). It starts every agent, git and gate process as
+# baton-agent (uid and gid set per process, no supplementary group), which can read none of
+# Baton's secrets, config or database, cannot write the repos Baton pushes from, cannot
+# connect to the socket and cannot write any cgroup file of this unit. The runner refuses
+# to start as root, as baton or as baton-agent.
+User=baton-runner
+Group=baton-runner
+WorkingDirectory=/srv/agent
+# HOME of the runner's git calls: root's directory with the git config; each run gets a
+# fresh HOME of its own in /srv/agent/work/<run>/home.
+Environment=HOME=/etc/baton-runner
+# /var/lib/baton-runner (baton-runner, 0700): the Codex login every Codex run gets a copy of.
+StateDirectory=baton-runner
+StateDirectoryMode=0700
+# Root-owned dirs only; each run appends its own go/bin (/srv/agent/work/<run>/go/bin).
+Environment=PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin
+# Refuse a binary that would hand CAP_SETUID/CAP_SETGID on to its agents: one from before the
+# three-user runner neither drops them nor starts agents as baton-agent, and rejects this flag
+# (exit 2), so the unit fails to start instead (deploy.sh also stops the runner on such a rollback).
+ExecStartPre=/usr/local/lib/baton/baton runner --check-features
+# The config is root's (bootstrap.sh writes it): role, socket, agent home, repos, Baton's user.
+ExecStart=/usr/local/lib/baton/baton runner --config /etc/baton-runner/config.toml
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+# Stopping the runner kills every agent it started.
+KillMode=control-group
+# The runner gets this unit's cgroup subtree: it lives in the leaf "runner" and starts every
+# run in its own child cgroup, killed as a whole (cgroup.kill) when the run ends, however its
+# processes detach. "private": a cgroup namespace whose writable /sys/fs/cgroup is this
+# subtree only.
+Delegate=yes
+ProtectControlGroups=private
+
+# Resource limits of the whole unit (every agent, gate, test and headless browser): the VM also
+# runs PostgreSQL, Syncthing, Baton and cloudflared, and has 11 GB. MemoryHigh throttles and
+# reclaims first; MemoryMax is the hard ceiling (the kernel OOM-kills inside this unit, not
+# Baton). Each run additionally has its own memory.max and pids.max in the runner's cgroup
+# (server.run_memory_mb, run_pids_max in /etc/baton-runner/config.toml; deploy/README.md,
+# Resource limits). A lower CPUWeight than the default 100 and a positive OOMScoreAdjust (inherited
+# by the agents) make agents yield to Baton and the database when the host is busy.
+MemoryHigh=6G
+MemoryMax=7G
+TasksMax=8192
+CPUWeight=50
+OOMScoreAdjust=500
+
+# Hardening, as baton.service: agents run go test, npm ci and a headless browser, so user
+# namespaces and executable memory stay allowed. No LoadCredential: agents get no secret
+# but the Claude token Baton sends with each run and the Codex login.
+# ProtectControlGroups=private gives a cgroup namespace with a private writable mount of
+# /sys/fs/cgroup (this subtree); ProtectKernelTunables= and ProtectSystem=strict leave that
+# mount to it. The runner checks at start that the subtree is writable and refuses otherwise.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/agent
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=pid
+# Baton's secrets, config, database, backups and keys, and other services' secrets, even if
+# a file mode there is ever wrong (they are not readable by this user anyway).
+InaccessiblePaths=-/etc/baton -/etc/cloudflared -/var/lib/tailscale -/run/tailscale -/srv/baton/.config -/srv/baton/state.sqlite -/srv/baton/state.sqlite-wal -/srv/baton/state.sqlite-shm -/srv/baton/backups -/srv/baton/.ssh -/home/ubuntu -/root
+# The vault, as an allowlist that fails closed (T-74): a read-only empty tmpfs over the whole vault,
+# then the folders agents may read bound back read-only (projects, methods, know-how), then the
+# unreviewed digests of past conversations masked inside know-how. Raw conversations, the brain's own
+# files, the owner's context and people, trading and the inbox are not there at all, and a folder added to
+# the vault later stays hidden. systemd sets up the tmpfs before the binds beneath it (systemd.exec(5),
+# TemporaryFileSystem=; systemd's own test exec-temporaryfilesystem-ro.service) and applies mounts
+# parents first, so the digests mask lands on the bound know-how. Every process of this unit (the
+# runner and each agent it starts, whatever user or cgroup) shares this mount namespace. The runner
+# reports the result (feature vault-allowlist:/srv/baton/vault from /proc/self/mountinfo); without it
+# Baton names no vault file to an agent and raises the ops alert vault-allowlist. The digests folder
+# must exist (with "-" a missing one is skipped and the report fails). This, not the agent tools' folder
+# list or their restricted-term filter, is the boundary. Check: deploy/README.md, "Update: agent tools".
+TemporaryFileSystem=/srv/baton/vault:ro
+BindReadOnlyPaths=-/srv/baton/vault/02_Projects -/srv/baton/vault/04_Methodology -/srv/baton/vault/06_Knowledge
+InaccessiblePaths=-/srv/baton/vault/06_Knowledge/Digests
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Network (T-56): an agent can connect to loopback only. Its way out is Baton's allowlisting proxy
+# (baton serve, 127.0.0.1:7422, [egress] in /srv/baton/.config/baton/config.toml): HTTPS_PROXY and
+# HTTP_PROXY in the agent's environment point at it, and it lets only the model APIs, the package
+# registries (npm, PyPI, Go, GitHub release hosts) and the Forgejo host through, refusing private,
+# link-local and tailnet addresses. Allow wins over deny, so localhost (DNS through systemd-resolved at
+# 127.0.0.53, servers a project's tests start, the proxy) stays reachable. Baton's loopback services
+# agents can use are the proxy and the agent tools (127.0.0.1:7423, T-74: a run's own MCP server, only
+# with that run's token, which ends with the run): Baton (127.0.0.1:7420) wants a Cloudflare Access token
+# and the owner's session (device tokens cannot start runs), and Syncthing's GUI is a unix socket.
+# Emergency switch (the proxy or an allowlist entry is the problem): deploy/egress-switch.sh off writes a
+# drop-in that restores the former deny list (private networks, tailnet, metadata), and sets
+# [egress] enabled = false. A baton older than T-56 has no proxy: under this unit its agents reach nothing.
+IPAddressAllow=localhost
+IPAddressDeny=any
+LockPersonality=yes
+SystemCallArchitectures=native
+# Only what starting processes as baton-agent needs. The runner drops the ambient and
+# inheritable sets at start, so no agent process keeps either capability.
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+AmbientCapabilities=CAP_SETUID CAP_SETGID
+# Logs and bundles group-readable for Baton (logs/ and out/ are group baton, setgid).
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Baton weekly restore drill
+
+[Timer]
+# Monday morning: the backup of Sunday night is the newest and the weekly branch of the new
+# week is the one just created.
+OnCalendar=Mon *-*-* 05:30:00
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target
