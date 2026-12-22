@@ -43,19 +43,6 @@ jobs:
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
-      - name: Install gitleaks (pinned, checksum verified; the tests run real gates)
-        run: |
-          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -fsSL -o "/tmp/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
-          echo "${GITLEAKS_SHA256}  /tmp/$f" | sha256sum -c -
-          mkdir -p "$HOME/.local/bin" && tar -xzf "/tmp/$f" -C "$HOME/.local/bin" gitleaks
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: go test (Linux, race detector)
-        run: go test -race ./...
-      - name: go test of the runner without cgo, as releases are built (capabilities need it)
-        env:
-          CGO_ENABLED: "0"
-        run: go test ./internal/runner ./cmd/baton -run 'Runner|Features|Caps|Probe|Cgroup'
       - name: Generated files are up to date (third-party notices, example configuration)
         run: |
           go run ./cmd/release-tool notices -check
@@ -66,6 +53,53 @@ jobs:
         run: |
           GOOS=linux GOARCH=amd64 go build -trimpath -o /tmp/baton-linux-amd64 ./cmd/baton
           GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/baton-linux-arm64 ./cmd/baton
+
+  # The tests start real processes and git repositories, so the slow packages run side by side. "rest" is
+  # every package no other part names: a new package is always tested.
+  go-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [autopilot, dispatch, gate, review, runner, web, cmd, rest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the UI (embedded in the binary)
+        run: make ui
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install gitleaks (pinned, checksum verified; the tests run real gates)
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "/tmp/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  /tmp/$f" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf "/tmp/$f" -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: go test (Linux, race detector)
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          named='^baton/(internal/(autopilot|dispatch|gate|review|runner|web)|cmd/baton)$'
+          case "$PART" in
+            rest) go list ./... | grep -Ev "$named" > /tmp/pkgs ;;
+            cmd) echo ./cmd/baton > /tmp/pkgs ;;
+            *) echo "./internal/$PART" > /tmp/pkgs ;;
+          esac
+          xargs go test -race -timeout 30m < /tmp/pkgs
+      - name: go test of the runner without cgo, as releases are built (capabilities need it)
+        if: matrix.part == 'runner'
+        env:
+          CGO_ENABLED: "0"
+        run: go test ./internal/runner ./cmd/baton -run 'Runner|Features|Caps|Probe|Cgroup'
 
   ui:
     runs-on: ubuntu-latest

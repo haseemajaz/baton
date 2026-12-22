@@ -212,3 +212,17 @@ test("behind Cloudflare Access, Add device still shows the service token step an
     page.getByTestId("security").getByTestId("totp-row"),
   ).toBeVisible();
 });
+
+test("Add device notices the new computer on a page that keeps updating", async ({ page }) => {
+  await page.goto(`${FRESH}#/settings`);
+  const devices = page.getByTestId("devices");
+  await devices.getByTestId("add-device-open").click();
+  await devices.getByLabel("Name of the new computer").fill("macbook-air");
+  await devices.getByRole("button", { name: "Create pairing code" }).click();
+  // live events refresh the page more often than Add device looks for the computer
+  await page.evaluate(async () => {
+    const lib = (await import(/* @vite-ignore */ String("/src/lib.ts"))) as { invalidate: (now?: boolean) => void };
+    window.setInterval(() => lib.invalidate(true), 700);
+  });
+  await expect(devices.getByTestId("pair-status")).toHaveText("macbook-air is connected.", { timeout: 12_000 });
+});

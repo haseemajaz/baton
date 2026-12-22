@@ -100,7 +100,7 @@ func TestSpreadPreviewAndApply(t *testing.T) {
 	}
 	for id, to := range moved {
 		r, _ := f.svc.Get(id)
-		if r.Schedule.Time != to || r.NextRun.IsZero() || r.NextRun.Format("15:04") != to {
+		if r.Schedule.Time != to || r.NextRun.IsZero() || r.NextRun.In(f.clock.Location()).Format("15:04") != to {
 			t.Errorf("routine %d: time %q next %v, want %q", id, r.Schedule.Time, r.NextRun, to)
 		}
 	}

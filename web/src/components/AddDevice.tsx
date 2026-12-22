@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, type PairCode } from "../api";
 import { useNow } from "../lib";
 import { CopyButton } from "./CopyButton";
@@ -25,6 +25,11 @@ export function AddDevice({ onDone, onPaired }: { onDone: () => void; onPaired: 
   const [pair, setPair] = useState<PairCode | null>(null);
   const [joined, setJoined] = useState(false);
   const now = useNow(1000);
+  // Read through a ref: a new callback on every render of the page must not restart the poll below.
+  const pairedRef = useRef(onPaired);
+  useLayoutEffect(() => {
+    pairedRef.current = onPaired;
+  });
 
   useEffect(() => {
     if (!pair || joined) return;
@@ -35,13 +40,13 @@ export function AddDevice({ onDone, onPaired }: { onDone: () => void; onPaired: 
           const d = r?.devices.find((x) => x.name === pair.name && !x.revoked && x.last_seen);
           if (d) {
             setJoined(true);
-            onPaired();
+            pairedRef.current();
           }
         })
         .catch(() => undefined);
     }, 3000);
     return () => window.clearInterval(t);
-  }, [pair, joined, onPaired]);
+  }, [pair, joined]);
 
   const create = async () => {
     setBusy(true);

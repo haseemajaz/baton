@@ -62,7 +62,7 @@ jobs:
           else
             echo "::notice title=Denylist scan skipped::the repository secret PUBLIC_DENYLIST is not set; nothing was scanned"
           fi
-          go test ./...
+          go test -timeout 30m ./...
       - name: Build archives, SBOMs and checksums
         env:
           TAG: ${{ github.ref_name }}
