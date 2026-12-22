@@ -1137,7 +1137,8 @@ engines' behaviour behind the proxy on the real VM; this is that check. Rollback
   The vault is an allowlist (T-74): a read-only tmpfs over `/srv/baton/vault`, with `02_Projects`, `04_Methodology` and
   `06_Knowledge` bound back read-only and `06_Knowledge/Digests` inaccessible.
   Stopping it kills every agent (`KillMode=control-group`); each run has its own cgroup (`Delegate=yes`,
-  `ProtectControlGroups=private`). Its PATH holds root-owned dirs only; a run appends its own `go/bin`. Network:
+  `ProtectControlGroups=private`; systemd before 257, so Ubuntu 24.04, ignores `private` and agents then see the
+  host's cgroup tree, which file permissions keep read-only for them: prefer 26.04). Its PATH holds root-owned dirs only; a run appends its own `go/bin`. Network:
   loopback and the internet only (`IPAddressAllow=localhost`; the tailnet, link-local and metadata, RFC 1918 and
   fc00::/7 denied), and `/run/tailscale` is inaccessible.
 - **Units.** `baton.service`, `baton-weekly.service`, `baton-backup.service`, `baton-alert@.service` and `baton-health.service` run as `baton` with `ProtectSystem=strict`

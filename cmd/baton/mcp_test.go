@@ -41,7 +41,7 @@ func TestMCPStdio(t *testing.T) {
 	os.Stdin, os.Stdout = stdinR, stdoutW
 	t.Cleanup(func() { os.Stdin, os.Stdout = oldIn, oldOut })
 
-	// Read responses; close stdin (ending the session) once the last answer arrived.
+	// Read responses; close stdin (ending the session) once every answer arrived, in any order.
 	got := make(chan string)
 	go func() {
 		var b strings.Builder
@@ -50,7 +50,7 @@ func TestMCPStdio(t *testing.T) {
 		closed := false
 		for sc.Scan() {
 			b.WriteString(sc.Text() + "\n")
-			if !closed && strings.Contains(sc.Text(), `"id":3`) {
+			if all := b.String(); !closed && strings.Contains(all, `"id":1`) && strings.Contains(all, `"id":2`) && strings.Contains(all, `"id":3`) {
 				_ = stdinW.Close()
 				closed = true
 			}

@@ -246,12 +246,15 @@ type probeResult struct {
 	Groups []int `json:"groups"`
 }
 
+// selfStatus is this process's status file; a test names another one.
+var selfStatus = "/proc/self/status"
+
 // probe checks, as the agent user, that it holds no capability, runs with
 // no_new_privs, and can neither write the cgroup files of the runner's
 // subtree (freeze, kill, migrate, subtree control) nor make a cgroup in it;
 // it reports its ids.
 func probe(cgroupRoot string, out io.Writer) error {
-	status, err := os.ReadFile("/proc/self/status")
+	status, err := os.ReadFile(selfStatus)
 	if err != nil && runtime.GOOS == "linux" {
 		return fmt.Errorf("read /proc/self/status: %w", err)
 	}

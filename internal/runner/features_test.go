@@ -2,7 +2,9 @@ package runner
 
 import (
 	"bytes"
+	"errors"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -24,7 +26,11 @@ func TestCapsDropped(t *testing.T) {
 
 func TestCheckFeaturesListsThem(t *testing.T) {
 	var out bytes.Buffer
-	if err := CheckFeatures(&out); err != nil {
+	err := CheckFeatures(&out)
+	if errors.Is(err, syscall.ENOTSUP) {
+		t.Skip("a cgo build (go test -race) cannot change every thread's capabilities; CI also runs this test with CGO_ENABLED=0, as releases are built")
+	}
+	if err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range []string{"drop-inheritable-caps", "agent-credential", "runner-helper"} {

@@ -43,8 +43,19 @@ jobs:
       - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
+      - name: Install gitleaks (pinned, checksum verified; the tests run real gates)
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "/tmp/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "${GITLEAKS_SHA256}  /tmp/$f" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf "/tmp/$f" -C "$HOME/.local/bin" gitleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: go test (Linux, race detector)
         run: go test -race ./...
+      - name: go test of the runner without cgo, as releases are built (capabilities need it)
+        env:
+          CGO_ENABLED: "0"
+        run: go test ./internal/runner ./cmd/baton -run 'Runner|Features|Caps|Probe|Cgroup'
       - name: Generated files are up to date (third-party notices, example configuration)
         run: |
           go run ./cmd/release-tool notices -check

@@ -331,7 +331,7 @@ lock_baton_only() {
   as_baton find -P "$SRV" -mindepth 1 -maxdepth 1 ! -type l -exec chmod o-rwx {} +
   as_baton find -P "$SRV" -maxdepth 1 -type f -name 'state.sqlite*' -exec chmod 0600 {} +
   for d in .ssh .config backups; do
-    if [ -d "$SRV/$d" ] || [ "$DRY" = 1 ]; then as_baton chmod 0700 "$SRV/$d"; fi
+    if [ -d "$SRV/$d" ] || [ "$DRY" = 1 ]; then as_baton chmod u=rwx,go=,g-s "$SRV/$d"; fi
   done
 }
 
@@ -345,7 +345,7 @@ retire_brain_queue() {
   [ -d "$q" ] || return 0
   if [ "$DRY" = 1 ]; then say "would: remove $q if empty, else close it to agents (0700) and keep it"; return 0; fi
   if as_baton rmdir "$q" 2>/dev/null; then say "ok: removed the old, empty $q"; return 0; fi
-  as_baton chmod 0700 "$q"
+  as_baton chmod u=rwx,go=,g-s "$q" # GNU chmod 0700 would keep a setgid bit
   say "warning: kept $q (old brain write queue, not empty), closed to agents; check what is in it, then remove it"
 }
 

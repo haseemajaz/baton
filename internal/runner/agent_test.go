@@ -66,6 +66,11 @@ func TestProbe(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root writes anywhere")
 	}
+	// The test process has no no_new_privs; what the status must say is TestCheckAgentStatus's.
+	old := selfStatus
+	t.Cleanup(func() { selfStatus = old })
+	selfStatus = filepath.Join(t.TempDir(), "status")
+	mustWrite(t, selfStatus, "Name:\tbaton\nNoNewPrivs:\t1\n")
 	build := func(t *testing.T, fileMode, dirMode os.FileMode) string {
 		root := t.TempDir()
 		leaf := filepath.Join(root, runnerLeaf)

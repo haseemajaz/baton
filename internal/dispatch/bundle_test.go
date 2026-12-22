@@ -244,6 +244,9 @@ func TestImportBundleRefusesMalformedObjects(t *testing.T) {
 	const branch = "baton/T-1-thing"
 	for _, explicit := range []bool{false, true} {
 		t.Run(fmt.Sprintf("explicit fsck %v", explicit), func(t *testing.T) {
+			if !explicit && !GitChecksBundles(ctx) {
+				t.Skip("this git does not check a fetched bundle; Baton then always runs its own check, the other case")
+			}
 			b := newBundleFixture(t)
 			before := b.refs()
 			bad := b.badCommitOn(branch, b.start)

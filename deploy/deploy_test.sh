@@ -1183,11 +1183,11 @@ if command -v sqlite3 >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
   "$D/restore.sh" --identity "$T/id.txt" --scratch "$T/drillx" --expect-extras "$T/b.age" >/dev/null || fail "drill --expect-extras refused a complete backup"
   OUT="$("$D/restore.sh" --identity "$T/id.txt" --scratch "$T/drilly" --extras "$T/extras" "$T/b.age")"
   [ "$(cat "$T/extras/syncthing/key.pem")" = syncthing-key-value ] && [ "$(cat "$T/extras/config/config.toml")" = 'role = "server"' ] || fail "--extras did not copy the files"
-  m="$(stat -f %Lp "$T/extras/syncthing/key.pem" 2>/dev/null || stat -c %a "$T/extras/syncthing/key.pem")"; [ "$m" = 600 ] || fail "extras key mode $m, want 600"
-  m="$(stat -f %Lp "$T/extras" 2>/dev/null || stat -c %a "$T/extras")"; [ "$m" = 700 ] || fail "extras dir mode $m, want 700"
+  m="$(stat -c %a "$T/extras/syncthing/key.pem" 2>/dev/null || stat -f %Lp "$T/extras/syncthing/key.pem")"; [ "$m" = 600 ] || fail "extras key mode $m, want 600"
+  m="$(stat -c %a "$T/extras" 2>/dev/null || stat -f %Lp "$T/extras")"; [ "$m" = 700 ] || fail "extras dir mode $m, want 700"
   hasnt "$OUT" "syncthing-key-value" "extras must not print the key"
   [ "$(sqlite3 "$T/drill/state.sqlite" 'SELECT x FROM t')" = 1 ] || fail "drill DB content"
-  m="$(stat -f %Lp "$T/drill" 2>/dev/null || stat -c %a "$T/drill")"; [ "$m" = 700 ] || fail "scratch dir mode $m, want 700"
+  m="$(stat -c %a "$T/drill" 2>/dev/null || stat -f %Lp "$T/drill")"; [ "$m" = 700 ] || fail "scratch dir mode $m, want 700"
   has "$(cat "$FAKE_LOG")" "age -d -i $T/id.txt $T/b.age" "age gets the identity as a path"
   hasnt "$(cat "$FAKE_LOG")" "AGE-SECRET-KEY" "identity content never in argv"
   # An old backup without config and identity passes a plain drill and fails --expect-extras.
@@ -1239,7 +1239,7 @@ S
   [ "$(cat "$RC/telegram-token")" = keepme ] || fail "credential missing from the backup was dropped"
   CC=""; for x in "$RC".pre-restore-*; do [ -d "$x" ] && CC="$x"; done
   [ -n "$CC" ] && [ "$(cat "$CC/claude")" = oldvalue ] || fail "no credentials copy before the restore"
-  m="$(stat -f %Lp "$CC" 2>/dev/null || stat -c %a "$CC")"; [ "$m" = 700 ] || fail "credentials copy mode $m, want 700"
+  m="$(stat -c %a "$CC" 2>/dev/null || stat -f %Lp "$CC")"; [ "$m" = 700 ] || fail "credentials copy mode $m, want 700"
   has "$(grep '^as=root chown' "$FAKE_LOG")" "root:root $CC" "credentials copy owned by root"
   [ -z "$(root_touched_below "$RS")" ] || fail "restore: root touched a path below the service tree: $(root_touched_below "$RS")"
   before "cp -a $RC" "systemctl stop baton"
@@ -1482,7 +1482,7 @@ fi
 : >"$FAKE_LOG"
 OUT="$(bk to-vm vmhost 2>&1)" || fail "to-vm: $OUT"
 cmp -s "$T/vmhome/baton-backup.key" "$T/k1" || fail "to-vm copies the key over ssh stdin"
-[ "$(stat -f %Lp "$T/vmhome/baton-backup.key" 2>/dev/null || stat -c %a "$T/vmhome/baton-backup.key")" = 600 ] || fail "to-vm key is 0600"
+[ "$(stat -c %a "$T/vmhome/baton-backup.key" 2>/dev/null || stat -f %Lp "$T/vmhome/baton-backup.key")" = 600 ] || fail "to-vm key is 0600"
 [ -z "$(find "$T/vmhome" -name '.baton-backup.key.*')" ] || fail "to-vm leaves no temp file"
 has "$(cat "$FAKE_LOG")" "umask 077" "to-vm writes with umask 077"
 has "$(cat "$FAKE_LOG")" "-- vmhost" "to-vm ends ssh options before the host"
@@ -1704,6 +1704,13 @@ done
 if grep -rnE 'tskey-|AGE-SECRET-KEY|BEGIN (OPENSSH|RSA|PRIVATE)' "$D" --include='*' -I | grep -v 'deploy_test.sh' | grep . >/dev/null; then fail "a secret-looking string is in deploy/"; fi
 if command -v systemd-analyze >/dev/null 2>&1; then
   VOUT="$(systemd-analyze verify --man=no "$D"/systemd/baton*.service "$D"/systemd/baton*.socket "$D"/systemd/baton*.timer 2>&1 || true)"
+  # systemd before 257 (Ubuntu 24.04) knows ProtectControlGroups only as a boolean and ignores "private"
+  # (deploy/README.md, Agent isolation); only that line is accepted, and only there.
+  if [ "$(systemd-analyze --version | awk 'NR == 1 { print $2 }')" -lt 257 ]; then
+    CGLINE="$(grep -nxF 'ProtectControlGroups=private' "$D/systemd/baton-runner.service" | cut -d: -f1)"
+    VOUT="$(grep -vF "baton-runner.service:$CGLINE: Failed to parse boolean value, ignoring: private" <<<"$VOUT" || true)"
+    echo "note: this systemd ignores ProtectControlGroups=private"
+  fi
   if grep -qE 'Unknown (key|section)|Invalid|Failed to parse' <<<"$VOUT"; then fail "systemd-analyze verify: $VOUT"; fi
 else
   echo "skip: systemd-analyze not available"

@@ -1,12 +1,16 @@
 package main
 
 import (
+	"errors"
+	"io"
 	"os"
 	"os/user"
 	"strings"
+	"syscall"
 	"testing"
 
 	"baton/internal/config"
+	"baton/internal/runner"
 )
 
 func TestRunnerServerConfig(t *testing.T) {
@@ -64,6 +68,9 @@ func TestRunnerServerRefusesRoot(t *testing.T) {
 // --check-features needs no config, socket or cgroup: it is the unit's
 // ExecStartPre and deploy.sh runs it as root.
 func TestRunnerCheckFeatures(t *testing.T) {
+	if errors.Is(runner.CheckFeatures(io.Discard), syscall.ENOTSUP) {
+		t.Skip("a cgo build (go test -race) cannot change every thread's capabilities; CI also runs this test with CGO_ENABLED=0, as releases are built")
+	}
 	if rc := cmdRunner([]string{"--check-features", "--config", "/nonexistent/baton-runner.toml"}, nil); rc != 0 {
 		t.Fatalf("exit %d", rc)
 	}

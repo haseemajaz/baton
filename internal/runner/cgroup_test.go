@@ -28,7 +28,7 @@ type fakeCgroups struct {
 func newFakeCgroups(t *testing.T) (*Cgroups, *fakeCgroups) {
 	t.Helper()
 	f := &fakeCgroups{t: t, root: t.TempDir()}
-	c := &Cgroups{Root: f.root, Self: 4242, polls: 1,
+	c := &Cgroups{Root: f.root, Self: 4242, polls: 1, noJoin: true,
 		remove: os.RemoveAll,
 		killPID: func(pid int) error {
 			f.mu.Lock()

@@ -41,6 +41,8 @@ type Cgroups struct {
 	// Kill waits up to polls*pollEvery for a killed cgroup to empty.
 	polls     int
 	pollEvery time.Duration
+	// noJoin is set by tests whose Root is no cgroupfs: no process can start inside it.
+	noJoin bool
 }
 
 const (
@@ -211,6 +213,9 @@ func (c *Cgroups) Create(id string) (*RunCgroup, error) {
 	if err := c.limit(dir); err != nil {
 		_ = c.Remove(dir)
 		return nil, err
+	}
+	if c.noJoin {
+		return &RunCgroup{Dir: dir}, nil
 	}
 	f, err := os.Open(dir)
 	if err != nil {

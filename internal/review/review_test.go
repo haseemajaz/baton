@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -637,7 +638,7 @@ func TestMergeFailureKinds(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = os.Remove(filepath.Join(repo, ".git", "index.lock")) })
-		}, ErrMergeFailed, ErrMergeConflict, "index.lock"},
+		}, ErrMergeFailed, ErrMergeConflict, "index.lock|stash failed"}, // git before 2.46 says the latter
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := setup(t, agent{"README.md": "# alpha by the agent\n"})
@@ -646,7 +647,7 @@ func TestMergeFailureKinds(t *testing.T) {
 			head := git(t, repo, "rev-parse", "HEAD")
 			before, _ := os.ReadFile(filepath.Join(repo, "BACKLOG.md"))
 			err := Merge(context.Background(), f.deps, f.proj.ID, "T-1")
-			if !errors.Is(err, tc.want) || errors.Is(err, tc.not) || !strings.Contains(err.Error(), tc.contains) {
+			if !errors.Is(err, tc.want) || errors.Is(err, tc.not) || !slices.ContainsFunc(strings.Split(tc.contains, "|"), func(s string) bool { return strings.Contains(err.Error(), s) }) {
 				t.Fatalf("err = %v, want %v containing %q and not %v", err, tc.want, tc.contains, tc.not)
 			}
 			after, _ := os.ReadFile(filepath.Join(repo, "BACKLOG.md"))

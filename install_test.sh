@@ -40,7 +40,7 @@ S
 chmod +x "$T/stub/claude"; export PATH="$T/stub:$PATH"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
-mode() { stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1"; }
+mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }
 symlink_ok() { [ -L "$HOME/.claude/CLAUDE.md" ] && [ "$(readlink "$HOME/.claude/CLAUDE.md")" = "$T/dotfiles/CLAUDE.md" ] && [ "$(mode "$T/dotfiles/CLAUDE.md")" = 640 ]; }
 "$REPO/install.sh" >/dev/null
 "$REPO/install.sh" >/dev/null   # second run must be a no-op for blocks/config
