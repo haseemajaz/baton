@@ -10,10 +10,10 @@ lint:
 	go vet ./...
 	golangci-lint run ./...
 test:
+	bash makefile_test.sh
 	go test -race ./...
-	@test ! -x scripts/drop-paths_test.sh || scripts/drop-paths_test.sh
 ui:
-	@test ! -L web/node_modules || { echo "web/node_modules is a link: npm ci would empty the folder it points to. Remove the link first."; exit 2; }
+	@if [ -L web/node_modules ]; then echo "make ui: web/node_modules is a symbolic link, and npm ci would empty the folder behind it. Remove the link or replace it with a real folder, then run make ui again."; exit 1; fi
 	cd web && npm ci && npm run build
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(DEV_VERSION)" -o bin/baton ./cmd/baton
