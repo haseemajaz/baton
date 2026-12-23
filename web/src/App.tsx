@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api, subscribeEvents, type ActivityEvent, type ConnectionState } from "./api";
-import { Activity } from "./components/Activity";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { Icon, Logo, type IconName } from "./components/Icon";
+import { Icon, Logo } from "./components/Icon";
 import { LinkStatus } from "./components/Links";
-import { NeedsYou } from "./components/NeedsYou";
-import { Pulse } from "./components/Pulse";
 import { QuickCapture } from "./components/QuickCapture";
-import { href, invalidate, publishLive, useQuery, useRoute, type Route } from "./lib";
+import { href, invalidate, publishLive, useQuery, useRoute } from "./lib";
 import { Agents } from "./views/Agents";
 import { Ask } from "./views/Ask";
 import { Board } from "./views/Board";
@@ -15,56 +12,14 @@ import { Brain } from "./views/Brain";
 import { Costs } from "./views/Costs";
 import { KnowledgeMap } from "./views/KnowledgeMap";
 import { Models } from "./views/Models";
-import { Network } from "./views/Network";
 import { Projects } from "./views/Projects";
 import { Routines } from "./views/Routines";
 import { Autopilot } from "./views/Autopilot";
 import { Settings } from "./views/Settings";
 import { Setup } from "./views/Setup";
 import { Timeline } from "./views/Timeline";
-
-const SETUP_NAV: { route: Route; label: string; icon: IconName } = { route: "setup", label: "Setup", icon: "check" };
-const ASK_NAV: { route: Route; label: string; icon: IconName } = { route: "ask", label: "Ask", icon: "ask" };
-const NAV: { route: Route; label: string; icon: IconName }[] = [
-  { route: "network", label: "Network", icon: "network" },
-  { route: "projects", label: "Projects", icon: "projects" },
-  { route: "agents", label: "Agents", icon: "agents" },
-  { route: "board", label: "Board", icon: "board" },
-  { route: "timeline", label: "Timeline", icon: "timeline" },
-  { route: "costs", label: "Costs", icon: "costs" },
-  { route: "brain", label: "Brain", icon: "brain" },
-  { route: "map", label: "Map", icon: "map" },
-  { route: "models", label: "Models", icon: "models" },
-  { route: "routines", label: "Routines", icon: "clock" },
-  { route: "autopilot", label: "Autopilot", icon: "spark" },
-  { route: "settings", label: "Settings", icon: "settings" },
-];
-const TABS: Route[] = ["network", "agents", "board", "timeline"];
-/** rail separator before this index (views above, analysis and settings below) */
-const RAIL_SEP = 5;
-
-const ASIDE_KEY = "baton.aside.collapsed";
-
-/** The right aside can be folded away on desktop and tablet; the choice is kept per browser. */
-function useAsideCollapsed() {
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(ASIDE_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    try {
-      localStorage.setItem(ASIDE_KEY, next ? "1" : "0");
-    } catch {
-      // storage blocked: the choice just lasts for this page view
-    }
-  };
-  return { collapsed, toggle };
-}
+import { Today } from "./views/Today";
+import { PHONE, sections } from "./nav";
 
 function useLive() {
   const [state, setState] = useState<ConnectionState>("connecting");
@@ -87,13 +42,10 @@ function useLive() {
 export function App() {
   const { route, params } = useRoute();
   const { state, live } = useLive();
-  const { collapsed, toggle } = useAsideCollapsed();
-  const hideBtn = useRef<HTMLButtonElement>(null);
-  const showBtn = useRef<HTMLButtonElement>(null);
-  const moveFocus = useRef(false);
-  const [waiting, setWaiting] = useState(0);
   const overview = useQuery(() => api.overview(), []);
   const needs = useQuery(() => api.needsYou(), []);
+  const n = needs.data;
+  const waiting = n ? (n.waiting?.length ?? 0) + (n.reviews?.length ?? 0) + n.decisions.length + n.proposals.length + n.new_projects.length : 0;
   const activity = useQuery(() => api.activity(50), []);
   const projects = useQuery(() => api.knowledge(), []);
   // An older server has no /api/setup: no entry then.
@@ -101,8 +53,7 @@ export function App() {
   // A satellite has no routines (the server runs them): the route answers 404 and the entry goes away.
   const routines = useQuery(() => api.routines().catch(() => null), []);
   const setupLeft = setup.data && !setup.data.complete ? setup.data.total - setup.data.done : 0;
-  // Until setup is complete it leads the rail; afterwards it sits at the end.
-  // Ask exists on the server role only (the local Baton answers 404): it leads the rail and the phone bar.
+  // Ask exists on the server role only (the local Baton answers 404).
   // Asked until it answers, so one failed request does not hide the chat until a reload.
   const [hasAsk, setHasAsk] = useState(false);
   useEffect(() => {
@@ -122,32 +73,40 @@ export function App() {
       window.clearTimeout(timer);
     };
   }, []);
-  const base = routines.data ? NAV : NAV.filter((n) => n.route !== "routines");
-  const main = setup.data ? (setupLeft > 0 ? [SETUP_NAV, ...base] : [...base, SETUP_NAV]) : base;
-  const nav = hasAsk ? [ASK_NAV, ...main] : main;
-  const sep = (setupLeft > 0 ? RAIL_SEP + 1 : RAIL_SEP) + (hasAsk ? 1 : 0);
-
-  const label = nav.find((n) => n.route === route)?.label ?? (route === "ask" ? "Ask" : "");
+  const nav = sections((r) => (r === "ask" ? hasAsk || route === "ask" : r === "routines" ? !!routines.data || route === "routines" : r === "setup" ? !!setup.data || route === "setup" : true));
+  const section = nav.find((s) => s.pages.some((p) => p.route === route));
+  const label = section?.pages.find((p) => p.route === route)?.label ?? "";
   useEffect(() => {
     document.title = `${label} · Baton`;
   }, [label]);
 
-  // On a phone the bar scrolls sideways: keep the current view's entry in sight.
-  const rail = useRef<HTMLElement>(null);
+  const [adding, setAdding] = useState(false);
+  // the page More was opened on: moving to another page closes it
+  const [moreOn, setMoreOn] = useState<string | null>(null);
+  const more = moreOn === route;
   useEffect(() => {
-    rail.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [route, nav.length]);
-
-  // The button that was pressed disappears; keep keyboard focus on its counterpart.
+    if (!more) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMoreOn(null);
+      moreBtn.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [more]);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  // "/" opens New task from anywhere outside a field or an open dialog.
   useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    (collapsed ? showBtn : hideBtn).current?.focus();
-  }, [collapsed]);
-  const onToggle = () => {
-    moveFocus.current = true;
-    toggle();
-  };
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || !t) return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || document.querySelector("dialog[open], [aria-modal='true']")) return;
+      e.preventDefault();
+      setAdding(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const fetched = activity.data?.events ?? [];
   const seen = new Set<number>();
@@ -157,7 +116,7 @@ export function App() {
   const fresh = new Set(live.slice(0, 3).map((e) => e.id));
 
   return (
-    <div className="app" data-aside={collapsed ? "collapsed" : "open"}>
+    <div className="app">
       <a
         className="skip"
         href="#main"
@@ -168,48 +127,63 @@ export function App() {
       >
         Skip to content
       </a>
-      <nav ref={rail} className="rail" aria-label="Sections">
+      <nav className="rail" aria-label="Sections" data-more={more} data-route={route} onClick={(e) => (e.target as HTMLElement).closest("a") && setMoreOn(null)}>
         <a className="rail__logo" href={href("network")} aria-label="Baton home">
-          <Logo size={32} />
+          <Logo size={28} />
+          <span aria-hidden="true">Baton</span>
         </a>
-        {nav.map((n, i) => (
-          <span key={n.route} style={{ display: "contents" }}>
-            {i === sep && <span className="rail__sep" aria-hidden="true" />}
+        <button type="button" className="rail__new" onClick={() => setAdding(true)} data-testid="new-task" aria-label="New task" title="New task (press /)">
+          <Icon name="plus" size={18} />
+          <span aria-hidden="true">New task</span>
+        </button>
+        {nav.map((s) => {
+          const badge = s.label === "Today" ? waiting : s.label === "Settings" ? setupLeft : 0;
+          return (
             <a
+              key={s.label}
               className="rail__link"
-              href={href(n.route)}
-              aria-current={route === n.route ? "page" : undefined}
-              aria-label={n.route === "setup" && setupLeft > 0 ? `Setup, ${setupLeft} steps left` : n.label}
-              data-testid={n.route === "setup" ? "nav-setup" : undefined}
+              href={href(s.pages[0]!.route)}
+              data-extra={!PHONE.includes(s.label)}
+              aria-current={s === section ? (s.pages.length === 1 ? "page" : "true") : undefined}
+              aria-label={badge === 0 ? s.label : s.label === "Today" ? `Today, ${badge} need you` : `Settings, ${badge} setup steps left`}
             >
-              <Icon name={n.icon} size={20} />
-              {n.route === "setup" && setupLeft > 0 && (
-                <span className="rail__badge" aria-hidden="true">
-                  {setupLeft}
+              <Icon name={s.icon} size={20} />
+              <span className="rail__label" aria-hidden="true">
+                {s.label}
+              </span>
+              {badge > 0 && (
+                <span className="rail__badge" aria-hidden="true" data-testid={s.label === "Today" ? "nav-waiting" : "nav-setup"}>
+                  {badge}
                 </span>
               )}
-              <span className="rail__label" aria-hidden="true">
-                {n.label}
-              </span>
             </a>
-          </span>
-        ))}
+          );
+        })}
+        <button
+          ref={moreBtn}
+          type="button"
+          className="rail__link rail__more"
+          aria-expanded={more}
+          data-current={!!section && !PHONE.includes(section.label)}
+          onClick={() => setMoreOn(more ? null : route)}
+        >
+          <Icon name="settings" size={20} />
+          <span className="rail__label">More</span>
+        </button>
       </nav>
 
       <div className="main">
         <header className="topbar">
-          <div className="crumbs">
-            <span>Baton</span>
-            <span aria-hidden="true">/</span>
-            <b>{label}</b>
-          </div>
-          <nav className="tabs" aria-label="Views">
-            {(hasAsk ? [ASK_NAV.route, ...TABS] : TABS).map((t) => (
-              <a key={t} href={href(t)} aria-current={route === t ? "page" : undefined}>
-                {nav.find((n) => n.route === t)?.label}
-              </a>
-            ))}
-          </nav>
+          {section && section.pages.length > 1 && (
+            <nav className="tabs" aria-label={section.label}>
+              {section.pages.map((p) => (
+                <a key={p.route} href={href(p.route)} aria-current={route === p.route ? "page" : undefined}>
+                  {p.label}
+                </a>
+              ))}
+            </nav>
+          )}
+          <span className="spacer" />
           {setupLeft > 0 && route !== "setup" && (
             <a className="setup-chip" href={href("setup")} data-testid="setup-chip">
               Finish setup · {setupLeft} left
@@ -224,7 +198,9 @@ export function App() {
         <main id="main" tabIndex={-1} className="main__view">
           <ErrorBoundary key={route}>
             {route === "ask" && <Ask />}
-            {route === "network" && <Network />}
+            {route === "network" && (
+              <Today needs={needs} events={events} fresh={fresh} state={state} loading={activity.loading} />
+            )}
             {route === "projects" && <Projects />}
             {route === "agents" && <Agents />}
             {route === "board" && <Board params={params} />}
@@ -239,54 +215,8 @@ export function App() {
             {route === "setup" && <Setup />}
           </ErrorBoundary>
         </main>
-        {/* The chat has its own message box: a second box under it that files a task as typed is a trap. */}
-        {route !== "ask" && <QuickCapture projects={projects.data?.projects ?? []} recent={overview.data?.projects[0]?.id} />}
       </div>
-
-      <aside id="aside" className="aside" aria-label="Pulse, decisions and activity" data-collapsed={collapsed}>
-        <button
-          ref={showBtn}
-          type="button"
-          className="aside__strip"
-          aria-expanded={!collapsed}
-          aria-controls="aside-body"
-          aria-label={waiting > 0 ? `Show side panel, ${waiting} need you` : "Show side panel"}
-          title="Show side panel"
-          onClick={onToggle}
-        >
-          <span className="aside__chev" aria-hidden="true">
-            <Icon name="chevron" size={16} />
-          </span>
-          {waiting > 0 && (
-            <span className="count" data-testid="aside-badge" aria-hidden="true">
-              {waiting}
-            </span>
-          )}
-          <span className="aside__label" aria-hidden="true">
-            Needs you
-          </span>
-        </button>
-        <div id="aside-body" className="aside__body">
-          <Pulse
-            p={overview.data?.pulse}
-            action={
-              <button
-                ref={hideBtn}
-                type="button"
-                className="aside__toggle"
-                aria-expanded={!collapsed}
-                aria-controls="aside-body"
-                onClick={onToggle}
-              >
-                <Icon name="chevron" size={16} />
-                Hide panel
-              </button>
-            }
-          />
-          <NeedsYou q={needs} onTotal={setWaiting} />
-          <Activity events={events} fresh={fresh} state={state} loading={activity.loading} />
-        </div>
-      </aside>
+      <QuickCapture open={adding} onClose={() => setAdding(false)} projects={projects.data?.projects ?? []} recent={overview.data?.projects[0]?.id} />
     </div>
   );
 }

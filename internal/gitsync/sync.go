@@ -298,14 +298,14 @@ func (s *Syncer) Sync(ctx context.Context, p projects.Project) (State, error) {
 	case st.Paused && !prev.Paused:
 		_ = events.Record(s.DB, "sync_paused", p.ID, fmt.Sprintf("%s: git sync paused: %s", p.Name, cut(st.Reason, 300)))
 		if errors.Is(err, ErrBaseGone) && s.Alert != nil {
-			s.Alert("Baton: "+p.Name+" sync paused", cut(st.Reason, 400))
+			s.alertPaused(p, st.Reason)
 		}
 	case st.Paused && prev.Paused && prev.Reason != st.Reason && errors.Is(err, ErrBaseGone):
 		// Already paused for another reason (a conflict, say) and now the base branch is gone too: that is
 		// news worth its own event and alert.
 		_ = events.Record(s.DB, "sync_paused", p.ID, fmt.Sprintf("%s: git sync paused: %s", p.Name, cut(st.Reason, 300)))
 		if s.Alert != nil {
-			s.Alert("Baton: "+p.Name+" sync paused", cut(st.Reason, 400))
+			s.alertPaused(p, st.Reason)
 		}
 	case !st.Paused && prev.Paused && err == nil:
 		_ = events.Record(s.DB, "sync_resumed", p.ID, p.Name+": git sync resumed")
@@ -314,6 +314,17 @@ func (s *Syncer) Sync(ctx context.Context, p projects.Project) (State, error) {
 		err = serr
 	}
 	return st, err
+}
+
+// alertPaused tells the owner that a project's sync stopped. The message leaves Baton (Telegram and the
+// other channels), so a work project is not named and its reason, which holds paths and branches, stays here.
+func (s *Syncer) alertPaused(p projects.Project, reason string) {
+	pol := s.Cfg.Policy()
+	if pol.Hidden(p.Profile, p.Name) || pol.Mentions(reason) {
+		s.Alert("Baton: a project's sync is paused", "Open Baton to see which one and why.")
+		return
+	}
+	s.Alert("Baton: "+p.Name+" sync paused", cut(reason, 400))
 }
 
 func (s *Syncer) syncOnce(ctx context.Context, p projects.Project) (State, error) {

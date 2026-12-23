@@ -401,7 +401,7 @@ func (s *Server) dispatchStep() setupStep {
 	if st2, err := s.dispatchState(s.now()); err == nil && st2.Paused {
 		st.Status, st.Detail = StepAttn, "Paused: press Resume."
 		if note := settings.Get(s.DB, settings.KeyDispatchPauseNote, ""); note != "" {
-			st.Detail = "Paused (" + note + "). The budgets are in Settings, Spending; Resume is in the dispatch panel there and on the Board."
+			st.Detail = "Paused (" + note + "). The budgets are in Settings, Spending; Resume is in the dispatch panel there and in Activity, Agents."
 		}
 	}
 	return st

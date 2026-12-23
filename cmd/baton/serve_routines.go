@@ -42,6 +42,11 @@ func (s *serve) wireRoutines(e *env, log *slog.Logger, sender notify.Sender) err
 	if err := svc.SeedBuiltins(cfg.Role == config.RoleServer); err != nil {
 		return err
 	}
+	if cfg.Role == config.RoleServer {
+		if err := svc.SeedUnused(); err != nil {
+			return err
+		}
+	}
 	s.routines = svc
 	s.web.Routines = svc
 	s.loops = append(s.loops, func(ctx context.Context) { svc.Loop(ctx) })

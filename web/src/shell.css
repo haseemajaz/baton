@@ -1,0 +1,278 @@
+/* The frame: menu, section tabs, New task, and the Today page. */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 14px 12px;
+  background: var(--bg-2);
+  border-right: 1px solid var(--border);
+}
+.rail__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 40px;
+  padding: 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.rail__new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 44px;
+  margin: 10px 0 12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #6044ea;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rail__new:hover {
+  background: #6e53f2;
+}
+.rail__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s var(--ease);
+}
+.rail__link:hover {
+  color: var(--text);
+  background: var(--card);
+}
+.rail__link[aria-current] {
+  color: #fff;
+  background: var(--card-3);
+}
+.rail__badge {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: var(--accent-ink);
+  color: #16121f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rail__more {
+  display: none;
+}
+
+.topbar {
+  gap: 14px;
+  height: 60px;
+}
+.tabs {
+  margin: 0;
+  padding: 0;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.tabs a {
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.tabs a:hover {
+  background: var(--card);
+}
+.tabs a[aria-current="page"] {
+  background: var(--card-3);
+  box-shadow: none;
+}
+.topbar > .spacer {
+  flex: 1;
+}
+.conn {
+  min-width: 0;
+}
+
+.capture {
+  width: min(520px, calc(100vw - 32px));
+}
+.capture__field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.capture__field .field {
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+}
+.capture__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.capture__note {
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.capture__note[data-bad="false"] {
+  color: var(--green);
+}
+.capture__note[data-bad="true"] {
+  color: var(--red);
+}
+.capture__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.today__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  align-items: start;
+  gap: 20px;
+  max-width: 1320px;
+}
+.today__main,
+.today__side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.today__sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+}
+.today__sub h2 {
+  font-size: 15px;
+}
+.today__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(252px, 100%), 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .today__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* phone: four sections, New task and More in a bar at the bottom */
+@media (max-width: 860px) {
+  .rail {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: grid;
+    grid-auto-flow: column dense;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 6px calc(4px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+    border-right: 0;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+  .rail__logo {
+    display: none;
+  }
+  .rail__link {
+    grid-row: 2;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0;
+    font-size: 11px;
+  }
+  .rail__more {
+    display: flex;
+    order: 1;
+  }
+  .rail__more[data-current="true"] {
+    color: #fff;
+    background: var(--card-3);
+  }
+  .rail__link[data-extra="true"] {
+    display: none;
+  }
+  .rail[data-more="true"] .rail__link[data-extra="true"] {
+    display: flex;
+    grid-row: 1;
+    margin-bottom: 6px;
+  }
+  .rail__badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    margin: 0;
+    min-width: 18px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 18px;
+  }
+  .rail__new {
+    position: absolute;
+    right: 16px;
+    bottom: calc(100% + 12px);
+    width: 52px;
+    height: 52px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.7);
+  }
+  /* on Ask it would sit on the Send button, and a second way to file text is a trap there */
+  .rail[data-route="ask"] .rail__new {
+    display: none;
+  }
+  /* room to scroll the last content clear of the button */
+  .main__view:not(:has(.ask-form)) {
+    padding-bottom: 64px;
+  }
+  .rail__new span {
+    display: none;
+  }
+  .topbar {
+    height: auto;
+    min-height: 52px;
+  }
+  .tabs {
+    margin-left: -10px;
+  }
+}
+
+.needs__all {
+  margin-top: 6px;
+}

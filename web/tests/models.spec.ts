@@ -93,10 +93,17 @@ test("Test shows a result", async ({ page }) => {
   await page.goto("/?mock=1#/models");
   const c = card(page, "codex");
   await expect(c.getByTestId("engine-last-test")).toContainText("Not tested yet");
-  await c.getByRole("button", { name: "Test Codex" }).click();
-  await expect(c.getByRole("button", { name: "Test Codex" })).toContainText("Testing");
+  // the label is up only while the test runs, so watch for it from before the click
+  const button = c.getByRole("button", { name: "Test Codex" });
+  await button.evaluate((el) => {
+    const w = window as unknown as { labels: string[] };
+    w.labels = [];
+    new MutationObserver(() => w.labels.push(el.textContent ?? "")).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  await button.click();
   await expect(c.getByTestId("engine-test-result")).toContainText("Test passed");
   await expect(c.getByTestId("engine-last-test")).toContainText("passed");
+  expect(await page.evaluate(() => (window as unknown as { labels: string[] }).labels.join("|"))).toContain("Testing");
 
   const a = card(page, "antigravity");
   await a.getByRole("button", { name: "Test Antigravity" }).click();
@@ -180,6 +187,6 @@ test("a view that fails to render shows its message and a Reload button", async 
   await expect(err.getByRole("button", { name: "Reload" })).toBeVisible();
   // the rest of the page is still there, and another view still works
   await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
-  await page.getByRole("link", { name: "Network" }).first().click();
+  await page.getByRole("link", { name: /^Today/ }).click();
   await expect(page.getByTestId("view-error")).toHaveCount(0);
 });

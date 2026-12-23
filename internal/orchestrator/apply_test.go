@@ -426,7 +426,7 @@ func TestApplyDoesNotRefileWhenTheCardUpdateFails(t *testing.T) {
 		BEGIN SELECT RAISE(ABORT, 'disk says no'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.s.Apply(context.Background(), m.ID, Choice{Action: ActionFile}, "alex"); err == nil || !strings.Contains(err.Error(), "check the Board") {
+	if _, err := e.s.Apply(context.Background(), m.ID, Choice{Action: ActionFile}, "alex"); err == nil || !strings.Contains(err.Error(), "check Tasks") {
 		t.Fatalf("apply with a failing store: %v", err)
 	}
 	if _, err := e.db.Exec(`DROP TRIGGER no_result`); err != nil {

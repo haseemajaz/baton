@@ -30,7 +30,7 @@ export function ProjectCard({ p, now, style }: { p: ProjectSummary; now: number;
       data-testid="project-card"
       aria-label={`${p.name}, ${p.status === "review" ? "needs review" : p.status}${p.home && p.home !== "local" ? `, home ${p.home}` : ""}${p.current ? `, ${p.current.id} ${p.current.title}` : ""}${
         agents.length ? `, agents: ${agents.map((a) => `${toolLabel(a.tool)} ${STATE_LABEL[a.state].toLowerCase()}`).join(", ")}` : ""
-      }. Open board`}
+      }. Open its tasks`}
     >
       <div className="pcard__head">
         <MonoTile name={p.name} />

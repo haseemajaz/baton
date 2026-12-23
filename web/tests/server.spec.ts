@@ -88,9 +88,9 @@ test("a recovery code signs in", async ({ page }) => {
 
 test("an expired session returns to login on the next API call", async ({ page }) => {
   await page.goto(`${SERVER}&expire=1500#/network`);
-  await expect(page.getByTestId("center-card")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
   await page.waitForTimeout(1800);
-  await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Board" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Tasks" }).click();
   await expect(page.getByTestId("login")).toBeVisible();
 });
 

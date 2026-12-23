@@ -2,18 +2,19 @@ import { expect, test } from "@playwright/test";
 
 // Runs against the Vite dev server in mock mode (see playwright.config.ts).
 
-test("network shows the centre card and project cards", async ({ page }) => {
+test("Today shows what needs you before what is running", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const centre = page.getByTestId("center-card");
-  await expect(centre).toBeVisible();
-  await expect(centre.getByRole("heading", { name: /Baton/ })).toBeVisible();
-  await expect(page.getByTestId("project-card").first()).toBeVisible();
-  expect(await page.getByTestId("project-card").count()).toBeGreaterThanOrEqual(5);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
+  await expect(main.getByTestId("project-card").first()).toBeVisible();
+  const needs = (await main.getByRole("heading", { name: "Needs you" }).boundingBox())!;
+  const running = (await main.getByRole("heading", { name: "Working now or to check" }).boundingBox())!;
+  expect(needs.y).toBeLessThan(running.y);
 });
 
 test("answering a decision removes it from Needs you", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const needs = page.getByRole("complementary").getByRole("list", { name: "Open decisions" });
+  const needs = page.getByRole("main").getByRole("list", { name: "Open decisions" });
   const card = needs.getByRole("article", { name: /Shrink ~\/code\/work\/AGENTS\.md to core \+ skills/ });
   await expect(card).toBeVisible();
 
@@ -27,7 +28,7 @@ test("answering a decision removes it from Needs you", async ({ page }) => {
 
 test("a failed apply keeps the decision open with the error", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const needs = page.getByRole("complementary").getByRole("list", { name: "Open decisions" });
+  const needs = page.getByRole("main").getByRole("list", { name: "Open decisions" });
   const card = needs.getByRole("article", { name: /Shrink ~\/code\/work\/AGENTS\.md to core \+ skills/ });
   await card.getByRole("button", { name: /Shrink ~\/code\/work\/AGENTS\.md/ }).click();
   await card.getByPlaceholder("Or write your answer").fill("!fail");
@@ -40,7 +41,7 @@ test("a failed apply keeps the decision open with the error", async ({ page }) =
 
 test("a saved answer with a warning stays until closed", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const needs = page.getByRole("complementary").getByRole("list", { name: "Open decisions" });
+  const needs = page.getByRole("main").getByRole("list", { name: "Open decisions" });
   const card = needs.getByRole("article", { name: /Shrink ~\/code\/work\/AGENTS\.md to core \+ skills/ });
   await card.getByRole("button", { name: /Shrink ~\/code\/work\/AGENTS\.md/ }).click();
   await card.getByPlaceholder("Or write your answer").fill("!warn");
@@ -55,14 +56,16 @@ test("a saved answer with a warning stays until closed", async ({ page }) => {
 test("quick capture adds an item that shows on Board", async ({ page }) => {
   await page.goto("/?mock=1#/network");
   const title = `Smoke capture ${Date.now()}`;
-  const picker = page.getByRole("region", { name: "Quick capture" }).getByLabel("Project", { exact: true });
+  await page.getByTestId("new-task").click();
+  const picker = page.getByTestId("capture").getByLabel("Project", { exact: true });
   await expect(picker.locator('option[value="mobile-app"]')).toHaveCount(1);
   await picker.selectOption("mobile-app");
   await page.getByPlaceholder("Describe a task, press Enter").fill(title);
   await page.getByPlaceholder("Describe a task, press Enter").press("Enter");
   await expect(page.getByRole("status").filter({ hasText: /Added T-\d+ to mobile-app/ })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Board" }).click();
+  await page.getByTestId("capture").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Tasks" }).click();
   const ready = page.getByRole("region", { name: "Ready" });
   await expect(ready.getByText(title)).toBeVisible();
 });
@@ -97,7 +100,7 @@ test("dispatch pause toggles", async ({ page }) => {
 
 test("review panel merge shows conflict error and stays open", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const reviews = page.getByRole("complementary").getByRole("list", { name: "Review ready" });
+  const reviews = page.getByRole("main").getByRole("list", { name: "Review ready" });
   await reviews.getByRole("button", { name: /Search by device and user/ }).click();
   const panel = page.getByRole("dialog", { name: /Search by device and user/ });
   await expect(panel).toBeVisible();
@@ -123,13 +126,12 @@ test("brain view shows feed and conflict warning", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Needs a note" })).toBeVisible();
 });
 
-test("network shows brain node and agent rings", async ({ page }) => {
+test("Today lists projects with a live agent or something to check, and no idle ones", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  await expect(page.getByTestId("brain-node")).toBeVisible();
   const cards = page.getByTestId("project-card");
   await expect(cards.first()).toBeVisible();
   await expect(cards.locator('[data-testid="agent-avatar"][data-state="working"]').first()).toBeVisible();
   await expect(cards.locator('[data-testid="agent-avatar"][data-state="approval"]').first()).toBeVisible();
-  await expect(page.getByTestId("center-counts")).toContainText("waiting for you");
-  await expect(page.getByTestId("center-counts")).toContainText("need approval");
+  for (const label of await cards.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? "")))
+    expect(label).toMatch(/, working|, needs review|agents: .*(working|approval)/);
 });

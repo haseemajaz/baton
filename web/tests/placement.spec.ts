@@ -9,7 +9,7 @@ const SERVER = "/?mock=1&role=server&session=1#/projects";
 const LOCAL = "/?mock=1#/projects";
 
 const row = (page: Page, name: string) =>
-  page.getByTestId("project-row").filter({ has: page.getByTestId("project-row-name").filter({ hasText: new RegExp(`^${name}(, open on the Board)?$`) }) });
+  page.getByTestId("project-row").filter({ has: page.getByTestId("project-row-name").filter({ hasText: new RegExp(`^${name}(, open its tasks)?$`) }) });
 const where = (page: Page, name: string) => row(page, name).getByTestId("placement");
 
 test("every row says in plain words where the project lives", async ({ page }) => {

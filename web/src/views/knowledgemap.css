@@ -318,6 +318,15 @@
   .kmap-bar__actions {
     margin-left: 0;
   }
+  /* one row that scrolls sideways, so the map starts higher */
+  .kmap-folders {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .kmap-folders > li {
+    flex: none;
+  }
 }
 @keyframes kmap-sheet {
   from {

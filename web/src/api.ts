@@ -1639,7 +1639,7 @@ export interface AutoMergeInput {
 
 /* ---------- /api/routines (T-45): scheduled agent work ---------- */
 
-export type RoutineKind = "report" | "plan" | "digest";
+export type RoutineKind = "report" | "plan" | "digest" | "unused";
 export type RoutineScheduleKind = "daily" | "weekly" | "hourly";
 /** times are HH:MM in the dispatcher's time zone; weekday 0 = Sunday; `to` ends an hourly window */
 export interface RoutineSchedule {
@@ -1667,7 +1667,7 @@ export interface RoutineRun {
 export interface Routine {
   id: number;
   name: string;
-  /** "digest" for the built-in daily digest */
+  /** "digest" or "unused" for a built-in routine */
   builtin?: string;
   kind: RoutineKind;
   project_id?: string;

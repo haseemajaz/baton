@@ -253,7 +253,7 @@ async function apply(id: number, c: AskChoice, h: AskHooks): Promise<unknown> {
   if (opt.mac) {
     result.message = `Queued ${tasks.length} task(s) for ${opt.name} (${opt.where ?? "Mac"}).`;
     result.items = tasks.map((t, i) => ({ project_id: opt.id, project: opt.name, title: t.title, command: `c-${i + 1}` }));
-    if (c.action === "file_run") result.warnings = ["Not started: run it from the Board once the Mac has added the task."];
+    if (c.action === "file_run") result.warnings = ["Not started: run it from Tasks once the Mac has added the task."];
     m.state = "filed";
   } else {
     for (const t of tasks) {

@@ -94,7 +94,7 @@ test("sorts by last activity or by name", async ({ page }) => {
   await page.goto(LOCAL);
   await expect(page.getByTestId("project-row")).toHaveCount(15);
   const names = () => page.getByTestId("folder-group").filter({ hasText: "side-projects" }).getByTestId("project-row-name").allTextContents();
-  const clean = async () => (await names()).map((n) => n.replace(/, open on the Board$/, "").trim());
+  const clean = async () => (await names()).map((n) => n.replace(/, open its tasks$/, "").trim());
   await expect.poll(clean).toEqual(["timetable", "hamlet-site"]);
   await page.getByLabel("Sort by").selectOption("name");
   await expect.poll(clean).toEqual(["hamlet-site", "timetable"]);
@@ -124,9 +124,9 @@ test("a linked brain note opens in Obsidian", async ({ page }) => {
   await expect(row(page, "hamlet-site").getByRole("link", { name: /Note/ })).toHaveCount(0);
 });
 
-test("the quiet chip on the Network links to the Projects view", async ({ page }) => {
+test("Today links the other projects to the Projects view", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const chip = page.getByRole("link", { name: /\+\d+ quiet/ });
+  const chip = page.getByRole("link", { name: /\d+ other projects?/ });
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(page).toHaveURL(/#\/projects/);

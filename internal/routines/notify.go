@@ -52,6 +52,8 @@ func (s *Service) notify(r Routine, out Run, prev string) {
 		}
 	case r.Kind == KindDigest:
 		subject, body = "", out.Result
+	case r.Kind == KindUnused:
+		return // each decision it filed is told as a decision
 	case r.Kind == KindPlan:
 		if out.Filed == "" || (s.Muted != nil && s.Muted(s.now())) {
 			return

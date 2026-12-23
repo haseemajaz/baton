@@ -178,9 +178,9 @@ function Row({ p, now, sel, vault }: { p: ProjectRow; now: number; sel: Selectio
               {name}
             </span>
           ) : (
-            <a className="prow__link" data-testid="project-row-name" href={href("board", { project: p.id })} title={`${p.name}: open on the Board`}>
+            <a className="prow__link" data-testid="project-row-name" href={href("board", { project: p.id })} title={`${p.name}: open its tasks`}>
               {leaf(p)}
-              <span className="sr-only">, open on the Board</span>
+              <span className="sr-only">, open its tasks</span>
             </a>
           )}
           {p.decisions > 0 && (

@@ -441,7 +441,7 @@ function NotePanel({
           Project note of <b>{node.project_name}</b>
           {" · "}
           <a href={href("board", { project: node.project_id })} data-testid="map-board-link">
-            Open its Board
+            Open its tasks
           </a>
         </p>
       )}

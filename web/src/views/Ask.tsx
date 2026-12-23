@@ -88,7 +88,7 @@ function Proposal({ m, thread, onDone }: { m: AskMessage; thread: AskThread; onD
     return (
       <div className="ask-card__actions" data-testid="ask-applying">
         <p className="ask-hint" role="status">
-          This card is being filed, or was interrupted: check the Board before filing it again by hand.
+          This card is being filed, or was interrupted: check Tasks before filing it again by hand.
         </p>
         <ConfirmButton
           label="Dismiss"
@@ -96,7 +96,7 @@ function Proposal({ m, thread, onDone }: { m: AskMessage; thread: AskThread; onD
           danger={false}
           small={false}
           confirmLabel="Dismiss"
-          sentence="Dismiss this card; tasks already filed stay on the Board."
+          sentence="Dismiss this card; tasks already filed stay in Tasks."
           onConfirm={async () => {
             await api.askApply(m.id, { action: "dismiss" });
             invalidate(true);

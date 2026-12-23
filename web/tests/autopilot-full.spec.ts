@@ -246,6 +246,6 @@ test("the review panel shows what the autopilot decided and the reviewer's findi
 
 test("Autopilot is in the navigation", async ({ page }) => {
   await page.goto("/?mock=1&role=server&session=1#/network");
-  await page.getByRole("link", { name: "Autopilot" }).first().click();
+  await page.getByRole("link", { name: "Automation" }).click();
   await expect(page.getByRole("heading", { name: "Autopilot", level: 1 })).toBeVisible();
 });

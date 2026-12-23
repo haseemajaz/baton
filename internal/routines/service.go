@@ -452,6 +452,8 @@ func (s *Service) execute(ctx context.Context, r Routine, origin string, ack fun
 	switch r.Kind {
 	case KindDigest:
 		out = s.runDigest(r)
+	case KindUnused:
+		out = s.runUnused(ctx)
 	default:
 		var busy bool
 		out, busy = s.runAgent(ctx, r, func() { tell(nil) })

@@ -20,7 +20,8 @@ async function focusPoint(page: Page) {
 
 test("the rail links to the map", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Map" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Knowledge" }).click();
+  await page.getByRole("navigation", { name: "Knowledge" }).getByRole("link", { name: "Map" }).click();
   await expect(page).toHaveURL(/#\/map/);
   await expect(page.getByRole("heading", { name: "Knowledge map", level: 1 })).toBeVisible();
   await expect(page).toHaveTitle(/Map/);

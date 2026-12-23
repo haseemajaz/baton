@@ -8,7 +8,7 @@ const OFFLINE = "/?mock=1&role=server&session=1&macoffline=1#/projects";
 const SLOW = "/?mock=1&role=server&session=1&macdelay=4000#/projects";
 
 const row = (page: Page, name: string) =>
-  page.getByTestId("project-row").filter({ has: page.getByTestId("project-row-name").filter({ hasText: new RegExp(`^${name}(, open on the Board)?$`) }) });
+  page.getByTestId("project-row").filter({ has: page.getByTestId("project-row-name").filter({ hasText: new RegExp(`^${name}(, open its tasks)?$`) }) });
 const where = (page: Page, name: string) => row(page, name).getByTestId("placement");
 
 test("a private Mac project moves from the server: preview from the Mac, then one confirmation", async ({ page }) => {

@@ -46,7 +46,7 @@ var modelRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]*$`)
 type Routine struct {
 	ID   int64
 	Name string
-	// Builtin is "digest" for the built-in daily digest, "" for a routine the owner made.
+	// Builtin is "digest" or "unused" for a built-in routine, "" for a routine the owner made.
 	Builtin   string
 	Kind      string
 	ProjectID string

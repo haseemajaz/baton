@@ -380,7 +380,7 @@ function ReviewAll({ view, guard, reload }: { view: AutopilotView; guard: Guard;
         </span>
       </div>
       <p className="ap-note muted">
-        The same tool-less AI review also judges the runs of server projects without auto-merge. There it only reviews: an approved run waits in the Board's review queue, where you merge it at exactly the approved commit. Projects whose agents are held and Work projects are never reviewed.
+        The same tool-less AI review also judges the runs of server projects without auto-merge. There it only reviews: an approved run waits in the review queue in Tasks, where you merge it at exactly the approved commit. Projects whose agents are held and Work projects are never reviewed.
       </p>
       <div className="ap-row">
         {on ? (

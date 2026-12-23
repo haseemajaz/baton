@@ -14,7 +14,7 @@ You can be asleep, or on the phone.
 - **Your tools, your subscription.** Baton starts the agent CLIs you already use, and picks one by task size.
 - **One binary, your machine.** Go, a built-in web UI on `127.0.0.1`, plain Markdown and SQLite. No hosted service.
 
-![Board: the backlog by status](docs/screenshots/board.png)
+![Today: what needs you, what is running, the week](docs/screenshots/today.png)
 
 **Try it in five minutes:** [docs/quickstart.md](docs/quickstart.md) (macOS and Linux). `baton demo` creates a sample
 project and starts no agent; you need no server and no account.
@@ -26,7 +26,7 @@ the coding part. See the [comparison](docs/comparison.md), including what they d
 
 Baton is one Go binary, `baton`, with a web UI and API on `127.0.0.1`, plus a kit of rules, skills and agent definitions
 for Claude Code and Codex. It runs on one computer (role `local`), or on a Linux server (role `server`) with your Mac as a
-satellite (role `satellite`). It is single-user: there is one owner. This is an early release (0.1).
+satellite (role `satellite`). It is single-user: there is one owner. This is an early release (0.2).
 
 On your own computer agents run with your own permissions. The separate user and the network allowlist come with the
 server role.
@@ -65,41 +65,47 @@ server role.
   committed to `kit/skills/` in the server's baton repo; Claude Code and Codex use it only on the Mac, once the commit
   is in the Mac's checkout and `./install.sh` has run there. Agents on the server do not get it. The reader runs on
   Claude without a provider profile; when the route for size s has no such target ready, runs wait unread.
-- **Web UI**: local board, agents, brain, knowledge map, costs, network and projects views (Projects lists every project by workspace and folder, quiet ones and the Mac's included). The Map view (`#/map`) draws the vault's notes as a graph of their `[[wikilinks]]` (read-only; the archive conversations are off unless toggled, at most 1500 notes, project notes marked, notes iCloud has not downloaded left out and counted; a click shows the note's Status excerpt, never the full body). Settings > Spending edits the agent budget (daily pool, per-run caps, Codex runs per day, optional monthly budget, months counted in `[dispatch] time_zone`, default UTC); Costs shows the Claude and Codex plan limits (5-hour and weekly windows), and the dispatcher waits while a tool's window is at 90 % or more.
+- **Web UI**: a Today page that starts with what needs you, then tasks, projects, activity, automation, knowledge and settings (Projects lists every project by workspace and folder, quiet ones and the Mac's included). The Map view (`#/map`) draws the vault's notes as a graph of their `[[wikilinks]]` (read-only; the archive conversations are off unless toggled, at most 1500 notes, project notes marked, notes iCloud has not downloaded left out and counted; a click shows the note's Status excerpt, never the full body). Settings > Spending edits the agent budget (daily pool, per-run caps, Codex runs per day, optional monthly budget, months counted in `[dispatch] time_zone`, default UTC); Costs shows the Claude and Codex plan limits (5-hour and weekly windows), and the dispatcher waits while a tool's window is at 90 % or more.
 
 ## The UI
 
 Screenshots of the mock UI (example data; regenerate with `cd web && BATON_PW_PORT=7469 npm run screenshots`):
 
-| Network | Board |
+| Today | Tasks |
 | --- | --- |
-| ![Network: project cards around Baton](docs/screenshots/network.png) | ![Board: the backlog by status](docs/screenshots/board.png) |
+| ![Today: what needs you, what is running, the week](docs/screenshots/today.png) | ![Tasks: the backlog by status](docs/screenshots/board.png) |
 | **Agents** | **Costs** |
 | ![Agents: live sessions and what waits for you](docs/screenshots/agents.png) | ![Costs: spend per project, tool and day](docs/screenshots/costs.png) |
 
-The phone layout: [Board](docs/screenshots/mobile-board.png), [Agents](docs/screenshots/mobile-agents.png). More views:
-[Timeline](docs/screenshots/timeline.png), [Brain](docs/screenshots/brain.png), [Models](docs/screenshots/models.png),
-[Routines](docs/screenshots/routines.png), [Autopilot](docs/screenshots/autopilot.png).
+On a phone: [Today](docs/screenshots/mobile-today.png), [Tasks](docs/screenshots/mobile-board.png),
+[Agents](docs/screenshots/mobile-agents.png). More pages: [Timeline](docs/screenshots/timeline.png),
+[Brain](docs/screenshots/brain.png), [Models](docs/screenshots/models.png), [Routines](docs/screenshots/routines.png),
+[Autopilot](docs/screenshots/autopilot.png).
 
-The views, in the order of the rail:
+**New task** (or the `/` key) files a task from any page. The menu:
 
-- **Setup**: the checklist from install to the first agent run (first in the rail until done).
-- **Network** (home): project cards around Baton with their current item, live agent sessions, brain activity, and
-  where things run (this machine, the server, satellites, the agent runner).
-- **Agents**: live and recent Claude Code and Codex sessions, what waits for you, the dispatcher and run history.
-  **Log** on a run (also in its item's panel) follows the newest output while it runs and shows the end of a finished
-  run; credentials are masked. Run history searches the past year's runs by item, title, project, branch and summary.
-  A Mac's run keeps its log on the Mac.
-- **Board**: the backlog of one or all projects by status, with Run, Retry, Move, Decide, Send back, Merge and Discard, and a text search. Open an item to write a comment on it: agents read the comments when they next start on that item. A comment on a Mac project is written on the Mac and is not shown on the server.
-- **Timeline**: finished items, decisions and spend per day.
-- **Costs**: spend per project, tool, model and day, the plan-limit windows, and how well agents do over 7, 30 or 90
-  days: outcomes, success rate, time and cost of task runs per project and engine, a weekly trend, and the connections
-  the network proxy refused (server role).
-- **Brain**: vault health, note coverage per project and recent brain reads and writes.
+- **Today** (home): what needs you first (sessions waiting, reviews, decisions, proposals), then the projects an agent
+  works on now, the week's numbers and live activity. The menu shows how many things wait for you on every page.
+- **Ask** (server role): the chat that turns a message into tasks.
+- **Tasks**: the backlog of one or all projects by status, with Run, Retry, Move, Decide, Send back, Merge and Discard,
+  and a text search. Open an item to write a comment on it: agents read the comments when they next start on that item.
+  A comment on a Mac project is written on the Mac and is not shown on the server.
 - **Projects**: every tracked project by workspace and folder; "Not in Baton" lists what a scan of this machine found and
   you have not tracked.
-- **Models**: engines (installed, version, credentials, last test, plan limits), on/off switches and the routing table.
-- **Settings**: spending limits, notifications, connectors and devices.
+- **Activity**
+  - Agents: live and recent Claude Code and Codex sessions, what waits for you, the dispatcher and run history. **Log**
+    on a run (also in its item's panel) follows the newest output while it runs and shows the end of a finished run;
+    credentials are masked. Run history searches the past year's runs by item, title, project, branch and summary. A
+    Mac's run keeps its log on the Mac.
+  - Timeline: finished items, decisions and spend per day.
+  - Costs: spend per project, tool, model and day, the plan-limit windows, and how well agents do over 7, 30 or 90 days:
+    outcomes, success rate, time and cost of task runs per project and engine, a weekly trend, and the connections the
+    network proxy refused (server role).
+- **Automation**: Autopilot (which projects Baton works on and merges by itself, server role) and Routines (scheduled
+  report and plan runs, and the built-in ones).
+- **Knowledge**: Brain (vault health, note coverage, recent reads and writes) and Map (the notes as a graph).
+- **Settings**: General (spending limits, notifications, connectors and devices), Models (engines, credentials, plan
+  limits, the routing table) and Setup (the checklist from install to the first agent run).
 
 Every acting CLI command has a button where it belongs; destructive ones ask to confirm with one plain sentence.
 
@@ -586,7 +592,7 @@ in Telegram. `/new` starts a conversation. The Model picker or `/model opus <tex
 model of a message, under the same per-call and daily cap. The UI can be installed as an app from the browser's menu (it has
 no offline mode and no push messages yet).
 
-`#/ask` is the one chat, first in the rail and on the phone's bottom bar. You write what you want; Baton picks the
+`#/ask` is the one chat, second in the menu and on the phone's bottom bar. You write what you want; Baton picks the
 project (or you name it with `project:` in front of the text, or with the picker beside the input) and answers with a
 proposal card: the project, up to 3 tasks with editable titles, and `File`, `File and run`, change project or
 `Dismiss`. A message that fits no project proposes a new one: an editable name, a summary and a first task, and

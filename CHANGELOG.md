@@ -5,8 +5,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
+- Server role: a built-in weekly routine, *Unused projects*, asks you as a decision whether a project nobody touched for
+  60 days is still needed (keep, pause, merge or archive), at most three a week. It runs no agent and changes nothing by
+  itself. It starts paused: turn it on in Automation > Routines.
 - Lessons after every agent run (server role): a run without tools reads each finished run and proposes lessons for
   the vault and skills for the kit as decisions; nothing is written before the owner approves (`[dispatch] lessons`).
 - Server role, off by default (`[server] forgejo_pulls`): a Forgejo pull request per run branch in review, closed when
@@ -19,8 +24,17 @@ All notable changes to this project are documented in this file. The format is b
 - Server role: Baton fetches the Go modules of a project before a run and agents read them from a shared, read-only
   cache, so their Go builds and tests work behind the egress allowlist. `vuln.go.dev` and `nodejs.org` are allowed.
 
+### Changed
+
+- A simpler web UI: eight named sections (seven without Ask, which is server only) instead of fourteen icons, a Today page that starts with what needs you, one
+  **New task** button (or `/`) instead of a bar on every page, and no side panel. Every old address still works. The
+  Network view with its project graph is gone; Today lists the projects at work and those whose last gate failed; Projects lists all.
+
 ### Fixed
 
+- Alerts about a paused git sync and a waiting session no longer name a work project in Telegram and the other channels.
+- Settings: a connector card no longer covers the buttons of the card beside it.
+- `make ui` refuses a linked `web/node_modules` instead of emptying the folder it points to.
 - *Merge all approved* no longer offers runs that Merge then refuses (checked before Baton recorded the gated commit);
   each has its own Merge that names the commit to confirm.
 - Approving a proposal that adds a file in a new folder of the kit no longer fails with "uncommitted changes".

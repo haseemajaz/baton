@@ -41,21 +41,30 @@ test("the bottom bar switches views and sits at the bottom", async ({ page }) =>
   const box = await bar.boundingBox();
   expect(box!.y + box!.height).toBeGreaterThan(page.viewportSize()!.height - 2);
   expect(box!.width).toBeGreaterThan(380);
-  const link = bar.getByRole("link", { name: "Agents" });
+  const link = bar.getByRole("link", { name: "Tasks" });
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await link.click();
-  await expect(page).toHaveURL(/#\/agents/);
+  await expect(page).toHaveURL(/#\/board/);
+  // the other sections sit behind More, which closes again after a choice
+  await expect(bar.getByRole("link", { name: "Activity" })).toBeHidden();
+  await bar.getByRole("button", { name: "More" }).click();
+  for (const name of ["Activity", "Automation", "Knowledge", "Settings", "Today", "Tasks", "Projects"]) {
+    const link = bar.getByRole("link", { name });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect((await link.boundingBox())!.width).toBeGreaterThan(60);
+  }
+  await bar.getByRole("link", { name: "Activity" }).click();
   await expect(page.getByTestId("agent-card").first()).toBeVisible();
-  await bar.getByRole("link", { name: "Costs" }).click();
+  await expect(bar.getByRole("link", { name: "Activity" })).toBeHidden();
+  await page.getByRole("navigation", { name: "Activity" }).getByRole("link", { name: "Costs" }).click();
   await expect(page).toHaveURL(/#\/costs/);
 });
 
 test("ask: the chat, a card and the bottom bar work on a phone", async ({ page }) => {
   await page.goto("/?mock=1&role=server&session=1#/ask");
   const bar = page.getByRole("navigation", { name: "Sections" });
-  await expect(bar.locator(".rail__link").first()).toHaveAccessibleName("Ask");
-  await expect(bar.getByRole("link", { name: "Ask" })).toHaveAttribute("aria-current", "page");
-  expect((await bar.getByRole("link", { name: "Ask" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(bar.getByRole("link", { name: "Ask", exact: true })).toHaveAttribute("aria-current", "page");
+  expect((await bar.getByRole("link", { name: "Ask", exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const input = page.getByTestId("ask-input");
   await expect(input).toBeVisible();
   // 16px stops iOS from zooming on focus
@@ -83,6 +92,27 @@ test("ask: the chat, a card and the bottom bar work on a phone", async ({ page }
   await dlg.getByRole("button", { name: "Cancel" }).click();
 });
 
+test("ask: nothing covers Send after a long chat", async ({ page }) => {
+  await page.goto("/?mock=1&role=server&session=1#/ask");
+  const input = page.getByTestId("ask-input");
+  for (let i = 1; i <= 3; i++) {
+    await input.fill("baton: add a retry and test it");
+    await page.getByTestId("ask-send").click();
+    await expect(page.getByTestId("ask-message")).toHaveCount(i * 2);
+  }
+  await input.fill("one more");
+  await input.blur();
+  await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+  await expect(page.getByTestId("new-task")).toBeHidden();
+  const send = page.getByTestId("ask-send");
+  await expect(send).toBeInViewport({ ratio: 1 });
+  const hit = await send.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  expect(hit).toBe(true);
+});
+
 test("ask: a new project card fits a phone", async ({ page }) => {
   await page.goto("/?mock=1&role=server&session=1#/ask");
   await page.getByTestId("ask-input").fill("new project garage door opener");
@@ -92,29 +122,16 @@ test("ask: a new project card fits a phone", async ({ page }) => {
   await noHorizontalScroll(page);
 });
 
-test("the page scrolls and the decisions panel is reachable", async ({ page }) => {
+test("the page scrolls and the decisions are reachable", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const aside = page.getByRole("complementary");
-  await expect(aside).toBeVisible();
-  const decisions = aside.getByRole("list", { name: "Open decisions" });
+  const decisions = page.getByRole("list", { name: "Open decisions" });
   await decisions.scrollIntoViewIfNeeded();
   await expect(decisions).toBeInViewport();
   // the bar must not cover the last content
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const last = await aside.boundingBox();
+  const last = await page.locator(".main__view").boundingBox();
   const bar = await page.getByRole("navigation", { name: "Sections" }).boundingBox();
   expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y + 1);
-});
-
-test("the aside is never collapsible on a phone, even with a stored choice", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("baton.aside.collapsed", "1"));
-  await page.goto("/?mock=1#/network");
-  const aside = page.getByRole("complementary");
-  await expect(aside).toBeVisible();
-  await expect(aside.getByRole("button", { name: "Hide panel" })).toBeHidden();
-  await expect(aside.getByRole("button", { name: /Show side panel/ })).toBeHidden();
-  await expect(aside.getByRole("heading", { name: "Needs you" })).toBeVisible();
-  await expect(aside.getByRole("heading", { name: "Pulse" })).toBeVisible();
 });
 
 test("login fits a phone", async ({ page }) => {
@@ -125,16 +142,6 @@ test("login fits a phone", async ({ page }) => {
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await noHorizontalScroll(page);
-});
-
-test("network lists the project cards instead of an empty canvas", async ({ page }) => {
-  await page.goto("/?mock=1#/network");
-  await expect(page.getByTestId("center-card")).toBeVisible();
-  await expect(page.getByTestId("project-card").first()).toBeVisible();
-  expect(await page.getByTestId("project-card").count()).toBeGreaterThanOrEqual(5);
-  const box = await page.getByTestId("project-card").first().boundingBox();
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("server role views fit a phone", async ({ page }) => {
@@ -148,7 +155,8 @@ test("server role views fit a phone", async ({ page }) => {
 
 test("fields are at least 16px so iOS does not zoom on focus", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const input = page.getByLabel("Add to backlog");
+  await page.getByTestId("new-task").click();
+  const input = page.getByTestId("capture").getByLabel("What should be done?");
   await expect(input).toBeVisible();
   const size = await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBeGreaterThanOrEqual(16);
@@ -156,7 +164,7 @@ test("fields are at least 16px so iOS does not zoom on focus", async ({ page }) 
 
 test("an open drawer covers the bottom bar and locks the page behind it", async ({ page }) => {
   await page.goto("/?mock=1#/network");
-  const reviews = page.getByRole("complementary").getByRole("list", { name: "Review ready" });
+  const reviews = page.getByRole("main").getByRole("list", { name: "Review ready" });
   await reviews.getByRole("button", { name: /Search by device and user/ }).click();
   const panel = page.getByRole("dialog", { name: /Search by device and user/ });
   await expect(panel).toBeVisible();
@@ -172,18 +180,19 @@ test("an open drawer covers the bottom bar and locks the page behind it", async 
 });
 
 test("the bar hides while a field has focus", async ({ page }) => {
-  await page.goto("/?mock=1#/network");
+  await page.goto("/?mock=1#/board");
   const bar = page.getByRole("navigation", { name: "Sections" });
   await expect(bar).toBeVisible();
-  await page.getByLabel("Add to backlog").focus();
+  await page.getByTestId("board-search").focus();
   await expect(bar).toBeHidden();
-  await page.getByLabel("Add to backlog").blur();
+  await page.getByTestId("board-search").blur();
   await expect(bar).toBeVisible();
 });
 
 test("the setup badge is not clipped by the bar", async ({ page }) => {
   await page.goto("/?mock=1&role=server&session=1&fresh=1#/network");
-  const badge = page.getByTestId("nav-setup").locator(".rail__badge");
+  await page.getByRole("button", { name: "More" }).click();
+  const badge = page.getByTestId("nav-setup");
   await expect(badge).toBeVisible();
   const bar = (await page.getByRole("navigation", { name: "Sections" }).boundingBox())!;
   const b = (await badge.boundingBox())!;
@@ -246,7 +255,7 @@ test("map: the canvas fits, search centres a note and the panel is a sheet above
   await expect(canvas).toHaveAttribute("data-settled", "true", { timeout: 10_000 });
   await noHorizontalScroll(page);
   const bar = page.getByRole("navigation", { name: "Sections" });
-  await expect(bar.getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Knowledge" }).getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
   const box = (await canvas.boundingBox())!;
   expect(box.width).toBeGreaterThan(340);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -276,6 +285,7 @@ test("map: a pinch zooms and the list view works on a phone", async ({ page }) =
   await expect(canvas).toHaveAttribute("data-settled", "true", { timeout: 10_000 });
   const zoom = async () => Number(await canvas.getAttribute("data-zoom"));
   const before = await zoom();
+  await canvas.evaluate((el) => el.scrollIntoView({ block: "start" }));
   const box = (await canvas.boundingBox())!;
   // two touch points moving apart, through the DevTools protocol
   const cdp = await page.context().newCDPSession(page);

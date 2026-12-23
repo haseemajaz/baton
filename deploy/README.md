@@ -255,7 +255,7 @@ Put a `baton` wrapper in `/usr/local/bin` if you want it on PATH: `sudo ln -s /u
 
 ## 7. Connectors: set and test
 
-The easiest way is the **Setup** page (first in the rail until every required step is done), or Settings, Connectors.
+The easiest way is the **Setup** page (Settings, Setup; a "Finish setup" link at the top of every page until each required step is done), or Settings, Connectors.
 Each card says what the connector is for, where to get the key (links, required scopes, steps), and has a
 write-only paste field (changing connectors needs a session signed in with a passkey; a TOTP or recovery-code
 session can test but not change them, and every secret change, like a change of the Telegram chat ID or the backup

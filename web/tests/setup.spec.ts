@@ -8,9 +8,8 @@ const TG_TOKEN = "123456789:AAAbbbCCCdddEEEfffGGGhhhIIIjjjKKKlll";
 
 test("a fresh server leads with Setup and checks itself step by step", async ({ page }) => {
   await page.goto(`${FRESH}#/network`);
-  // prominent until complete: first in the rail with a count, and a chip in the top bar
-  const nav = page.getByTestId("nav-setup");
-  await expect(nav).toHaveAttribute("aria-label", /Setup, \d+ steps left/);
+  // prominent until complete: a count on Settings and a chip in the top bar
+  await expect(page.getByTestId("nav-setup")).toHaveText(/\d+/);
   await page.getByTestId("setup-chip").click();
   await expect(page.getByTestId("setup")).toBeVisible();
   await expect(page.getByTestId("setup-progress")).toHaveText(/1 of 5 required steps done/);
@@ -143,9 +142,10 @@ test("confirm dialogs say what happens and Escape cancels", async ({ page }) => 
   await expect(sec.getByTestId("passkey-row")).toContainText("last passkey");
 });
 
-test("a completed setup moves Setup to the end of the rail, without the chip", async ({ page }) => {
+test("a completed setup shows no count and no chip", async ({ page }) => {
   await page.goto(`/?mock=1#/network`);
-  await expect(page.getByTestId("nav-setup")).toHaveAttribute("aria-label", "Setup");
+  await expect(page.getByTestId("project-card").first()).toBeVisible();
+  await expect(page.getByTestId("nav-setup")).toHaveCount(0);
   await expect(page.getByTestId("setup-chip")).toHaveCount(0);
   await page.goto(`/?mock=1#/setup`);
   await expect(page.getByTestId("setup-progress")).toHaveText("Setup complete");

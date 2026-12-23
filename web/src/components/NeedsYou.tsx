@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, type NeedsYou as NeedsYouData } from "../api";
 import { href, invalidate, since, usd, useNow, type Query } from "../lib";
 import { AgentAvatar, toolLabel } from "./AgentCard";
@@ -7,14 +7,41 @@ import { Icon } from "./Icon";
 import { MonoTile } from "./MonoTile";
 import { ReviewPanel, type ReviewTarget } from "./ReviewPanel";
 
-/** onTotal reports the open count (after local dismissals) so the collapsed aside can badge it. */
-export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n: number) => void }) {
+const SHORT = 4;
+
+/** The rest of a long list, one press away. */
+function ShowAll({ n, what, all, onToggle }: { n: number; what: string; all: boolean; onToggle: () => void }) {
+  if (n <= SHORT) return null;
+  return (
+    <button type="button" className="btn btn--ghost btn--sm needs__all" aria-expanded={all} onClick={onToggle}>
+      {all ? "Show fewer" : `Show all ${n} ${what}`}
+    </button>
+  );
+}
+
+export function NeedsYou({ q }: { q: Query<NeedsYouData> }) {
   const [open, setOpen] = useState<string | null>(null);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [busyProposal, setBusyProposal] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<ReviewTarget | null>(null);
+  const [full, setFull] = useState<Set<string>>(new Set());
   const now = useNow(15_000);
+  const cut = <T,>(key: string, list: T[]) => (full.has(key) ? list : list.slice(0, SHORT));
+  const more = (key: string, n: number, what: string) => (
+    <ShowAll
+      n={n}
+      what={what}
+      all={full.has(key)}
+      onToggle={() =>
+        setFull((s) => {
+          const next = new Set(s);
+          if (!next.delete(key)) next.add(key);
+          return next;
+        })
+      }
+    />
+  );
 
   const data = q.data;
   const decisions = (data?.decisions ?? []).filter((d) => !gone.has(`${d.project_id}/${d.id}`));
@@ -24,10 +51,6 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
   const reviews = (data?.reviews ?? []).filter((r) => !gone.has(`r/${r.project_id}/${r.item_id}`));
   const newCount = data?.new_projects.length ?? 0;
   const total = waiting.length + reviews.length + decisions.length + proposals.length + newCount;
-
-  useEffect(() => {
-    onTotal?.(total);
-  }, [total, onTotal]);
 
   const hide = (k: string) => setGone((s) => new Set(s).add(k));
 
@@ -47,12 +70,12 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
   };
 
   return (
-    <section className="panel panel--grow" aria-labelledby="needs-h">
+    <section className="panel" aria-labelledby="needs-h">
       <div className="panel__head">
         <h2 id="needs-h">Needs you</h2>
         {data && <span className="count" aria-label={`${total} open`}>{total}</span>}
       </div>
-      <div className="panel__scroll">
+      <div>
       {!data && !q.error && (
         <div className="needs__list" aria-hidden="true">
           <div className="skeleton" style={{ height: 56 }} />
@@ -69,7 +92,7 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
                 Waiting for you
               </h3>
               <div className="needs__list" role="list" aria-label="Waiting for you">
-                {waiting.map((w) => (
+                {cut("waiting", waiting).map((w) => (
                   <div role="listitem" key={`${w.tool}/${w.session}`}>
                     <a className="wrow" data-state={w.state} href={href("agents")}>
                       <AgentAvatar tool={w.tool} state={w.state} size={26} />
@@ -89,6 +112,7 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
                   </div>
                 ))}
               </div>
+              {more("waiting", waiting.length, "sessions")}
             </>
           )}
 
@@ -98,7 +122,7 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
                 Review ready
               </h3>
               <div className="needs__list" role="list" aria-label="Review ready">
-                {reviews.map((r) => (
+                {cut("reviews", reviews).map((r) => (
                   <div role="listitem" key={`${r.project_id}/${r.item_id}`}>
                     <div className="dcard">
                       <button
@@ -120,6 +144,7 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
                   </div>
                 ))}
               </div>
+              {more("reviews", reviews.length, "reviews")}
             </>
           )}
 
@@ -128,7 +153,7 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
             <p className="empty">No open decisions. Agents add them here when they need your call.</p>
           ) : (
             <div className="needs__list" role="list" aria-label="Open decisions">
-              {decisions.map((d) => {
+              {cut("decisions", decisions).map((d) => {
                 const k = `${d.project_id}/${d.id}`;
                 return (
                   <div role="listitem" key={k}>
@@ -162,12 +187,13 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
               })}
             </div>
           )}
+          {more("decisions", decisions.length, "decisions")}
 
           {proposals.length > 0 && (
             <>
               <h3 className="needs__sub">Audit proposals</h3>
               <div className="needs__list" role="list" aria-label="Audit proposals">
-                {proposals.map((p) => (
+                {cut("proposals", proposals).map((p) => (
                   <div className="audit" role="listitem" key={p.id}>
                     <div className="audit__title">{p.title}</div>
                     <p className="audit__detail">
@@ -195,6 +221,7 @@ export function NeedsYou({ q, onTotal }: { q: Query<NeedsYouData>; onTotal?: (n:
                   </div>
                 ))}
               </div>
+              {more("proposals", proposals.length, "proposals")}
             </>
           )}
 

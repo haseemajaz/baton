@@ -64,8 +64,9 @@ test("the server lists the Mac's projects, totals-only ones without titles", asy
 
 test("a decision on a Mac item is queued, then applied", async ({ page }) => {
   await page.goto(`${SERVER}#/network`);
-  const needs = page.getByRole("complementary").getByRole("list", { name: "Open decisions" });
+  const needs = page.getByRole("main").getByRole("list", { name: "Open decisions" });
   const card = needs.getByRole("article", { name: /order-tracker D-1/ });
+  await page.getByRole("button", { name: /Show all \d+ decisions/ }).click();
   await card.getByRole("button", { name: /Which carrier API first/ }).click();
   await card.locator(".option").first().click();
   await expect(card.getByTestId("command-state")).toContainText("queued for Mac");

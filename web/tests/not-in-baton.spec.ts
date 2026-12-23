@@ -53,6 +53,8 @@ test("fits a 390 px wide screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(LOCAL);
   await toggle(page).click();
-  await expect(row(page, "internal-tools").getByRole("button", { name: "Track internal-tools" })).toBeInViewport();
+  const track = row(page, "internal-tools").getByRole("button", { name: "Track internal-tools" });
+  await track.scrollIntoViewIfNeeded();
+  await expect(track).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

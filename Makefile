@@ -13,6 +13,7 @@ test:
 	go test -race ./...
 	@test ! -x scripts/drop-paths_test.sh || scripts/drop-paths_test.sh
 ui:
+	@test ! -L web/node_modules || { echo "web/node_modules is a link: npm ci would empty the folder it points to. Remove the link first."; exit 2; }
 	cd web && npm ci && npm run build
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(DEV_VERSION)" -o bin/baton ./cmd/baton

@@ -116,9 +116,10 @@ func TestBaseBranchMigrationDefaultsOldRowsToMain(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Turn it into the state before 00023: the column is gone and version 23 is not recorded. Later
-	// migrations (T-51's 00024, T-56's 00025, T-69's 00026, T-64's 00027, T-85's 00028, T-78's 00029, T-77's 00030, T-79's 00031) are undone too: goose refuses a database whose version 23 is missing
+	// migrations (T-51's 00024, T-56's 00025, T-69's 00026, T-64's 00027, T-85's 00028, T-78's 00029, T-77's 00030, T-79's 00031, 00032) are undone too: goose refuses a database whose version 23 is missing
 	// below a recorded 24.
 	for _, q := range []string{
+		`DELETE FROM goose_db_version WHERE version_id = 32`,
 		`DROP TABLE reminders`, `DELETE FROM goose_db_version WHERE version_id = 31`,
 		`DROP TABLE run_pulls`, `DELETE FROM goose_db_version WHERE version_id = 30`,
 		`DROP TABLE run_lessons`, `DELETE FROM goose_db_version WHERE version_id = 29`,
@@ -258,5 +259,48 @@ func TestOpenNoMigrateNeverMarks(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	if freshMarker(t, db) != 0 {
 		t.Error("OpenNoMigrate marked the database")
+	}
+}
+
+// 00032 copies routines and their runs: nothing may be lost, and ids are never used again.
+func TestRoutineTablesSurviveTheRebuild(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "state.sqlite")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO routines (id, name, kind, schedule, created, updated) VALUES (7, 'a', 'report', '{}', 1, 1), (9, 'gone', 'plan', '{}', 1, 1)`,
+		`INSERT INTO routine_runs (id, routine_id, state, origin, started) VALUES (3, 7, 'done', 'manual', 1)`,
+		`DELETE FROM routines WHERE id = 9`,
+		`DELETE FROM goose_db_version WHERE version_id = 32`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if db, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	var runs int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM routine_runs rr JOIN routines r ON r.id = rr.routine_id WHERE rr.id = 3 AND r.id = 7`).Scan(&runs); err != nil || runs != 1 {
+		t.Fatalf("runs = %d, %v", runs, err)
+	}
+	res, err := db.Exec(`INSERT INTO routines (name, builtin, kind, schedule, created, updated) VALUES ('u', 'unused', 'unused', '{}', 1, 1)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, _ := res.LastInsertId(); id != 10 {
+		t.Errorf("new id = %d, want 10 (9 was used)", id)
+	}
+	if _, err := db.Exec(`DELETE FROM routines WHERE id = 7`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM routine_runs`).Scan(&runs); err != nil || runs != 0 {
+		t.Errorf("the runs of a deleted routine stay: %d, %v", runs, err)
 	}
 }

@@ -188,11 +188,11 @@ test("Routines: Run now with no free agent slot says so", async ({ page }) => {
 });
 
 test("Routines: the nav entry exists, and a satellite has none", async ({ page }) => {
-  await page.goto("/?mock=1#/network");
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Routines" })).toBeVisible();
-  await page.goto("/?mock=1&sat=1#/network");
+  await page.goto("/?mock=1#/autopilot");
+  await expect(page.getByRole("navigation", { name: "Automation" }).getByRole("link", { name: "Routines" })).toBeVisible();
+  await page.goto("/?mock=1&sat=1#/autopilot");
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Projects" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Routines" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Automation" }).getByRole("link", { name: "Routines" })).toHaveCount(0);
 });
 
 test("Routines: spread planners that share a start time (T-72)", async ({ page }) => {

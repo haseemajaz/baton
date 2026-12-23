@@ -410,8 +410,8 @@ export function Board({ params }: { params: URLSearchParams }) {
     <div className="view view--flush" style={{ paddingBottom: 14 }}>
       <div className="view-head">
         <div>
-          <h1>Board</h1>
-          <p>Every BACKLOG.md across tracked projects. Columns are backlog sections.</p>
+          <h1>Tasks</h1>
+          <p>Everything to do, in every project.</p>
         </div>
       </div>
       <ReviewQueue />

@@ -9,7 +9,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-const KIND_LABEL: Record<string, string> = { report: "Report", plan: "Plan", digest: "Digest" };
+const KIND_LABEL: Record<string, string> = { report: "Report", plan: "Plan", digest: "Digest", unused: "Check" };
 const STATE_LABEL: Record<RoutineRun["state"], string> = { running: "Running", done: "Done", failed: "Failed", skipped: "Skipped" };
 const ORIGIN_LABEL: Record<RoutineRun["origin"], string> = { schedule: "on schedule", missed: "missed, run late", manual: "run by hand" };
 
@@ -119,14 +119,14 @@ function RoutineForm({
     }
   };
 
-  // The built-in digest has no agent: only the time it is sent changes (it repeats daily).
+  // A built-in routine has no agent: only its time changes.
   if (editing?.builtin) {
     return (
       <form className="card rtn-form" onSubmit={(e) => void submit(e)} aria-label="Edit routine" data-testid="routine-form">
         <h2>Edit {editing.name}</h2>
         <div className="rtn-grid">
-          <Field label="Send at" hint="dispatcher time zone, every day">
-            <input className="field" type="time" value={f.schedule.time} required onChange={(e) => setF((p) => ({ ...p, schedule: { kind: "daily", time: e.target.value } }))} />
+          <Field label={editing.builtin === "unused" ? "Check at" : "Send at"} hint={`dispatcher time zone, ${editing.schedule.kind === "weekly" ? "every week" : "every day"}`}>
+            <input className="field" type="time" value={f.schedule.time} required onChange={(e) => setF((p) => ({ ...p, schedule: { ...p.schedule, time: e.target.value } }))} />
           </Field>
         </div>
         {error && (
@@ -278,7 +278,7 @@ function RoutineCard({ r, now, onEdit, reload }: { r: Routine; now: number; onEd
       setBusy(null);
     }
   };
-  const builtin = r.builtin === "digest";
+  const builtin = !!r.builtin;
   return (
     <li className="card rtn-card" data-testid="routine" data-name={r.name} data-paused={r.paused}>
       <div className="rtn-head">
@@ -297,6 +297,7 @@ function RoutineCard({ r, now, onEdit, reload }: { r: Routine; now: number; onEd
         {r.project ? `${r.project} · ` : ""}
         {r.schedule_text} · {nextText(r)}
         {!builtin && ` · size ${r.size}`}
+        {r.builtin === "unused" && " · asks you about projects nobody touched for 60 days, without an agent"}
         {r.kind === "plan" && ` · keeps ${r.ready_target} ready, at most ${r.max_new} new per run`}
         {(r.cap_run_usd > 0 || r.cap_day_usd > 0) && ` · caps ${r.cap_run_usd > 0 ? `${usd(r.cap_run_usd)}/run` : "size cap/run"}${r.cap_day_usd > 0 ? `, ${usd(r.cap_day_usd)}/day` : ""}`}
       </p>

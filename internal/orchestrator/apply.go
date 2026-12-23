@@ -115,7 +115,7 @@ func (s *Service) storeOutcome(id int64, state string, res Result) error {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	return fmt.Errorf("the tasks were filed, but the card could not be updated (check the Board): %w", err)
+	return fmt.Errorf("the tasks were filed, but the card could not be updated (check Tasks): %w", err)
 }
 
 // editedTasks applies the card's edited titles to the proposal's tasks.
@@ -363,7 +363,7 @@ func (s *Service) fileMac(e Entry, tasks []Task, run, telegram bool, who string)
 		res.Warnings = append(res.Warnings, fmt.Sprintf("Only %d of %d were queued: %v", len(res.Items), len(tasks), failure))
 	}
 	if run {
-		res.Warnings = append(res.Warnings, "Not started: run it from the Board once the Mac has added the task.")
+		res.Warnings = append(res.Warnings, "Not started: run it from Tasks once the Mac has added the task.")
 	}
 	for i, t := range tasks {
 		if t.AfterPrevious && i > 0 {

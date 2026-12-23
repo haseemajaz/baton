@@ -26,7 +26,7 @@ Releases are on the repository's Releases page: one archive per system, `baton_<
 `SHA256SUMS` file, and a CycloneDX SBOM (`.cdx.json`) per archive.
 
 ```sh
-v=0.1.0; os=darwin; arch=arm64       # the version and your system
+v=0.2.0; os=darwin; arch=arm64       # the version and your system
 curl -fsSLO https://github.com/martinkadlcek/baton/releases/download/v$v/baton_${v}_${os}_${arch}.tar.gz
 curl -fsSLO https://github.com/martinkadlcek/baton/releases/download/v$v/SHA256SUMS
 grep " baton_${v}_${os}_${arch}.tar.gz\$" SHA256SUMS | (sha256sum -c - 2>/dev/null || shasum -a 256 -c -)
@@ -70,7 +70,7 @@ bin/baton serve
   and a second project named `baton-demo`.
 - `serve` runs in the foreground (Ctrl-C stops it) and prints `baton UI on http://127.0.0.1:7420`. Open that address.
   The **Setup** page lists what is still missing (an engine, a tracked project) and says what to do; the brain vault
-  is optional there. **Board** shows the
+  is optional there. **Tasks** shows the
   demo's backlog; you can answer the decision, move items and add new ones there, or on the command line:
 
 ```sh
@@ -84,7 +84,7 @@ Nothing is sent anywhere. Baton binds only `127.0.0.1`.
 **A new install starts with the dispatcher paused.** The first `baton serve` on a brand-new state database, with no
 `[dispatch] enabled` line in `config.toml`, pauses the dispatcher, so that nothing can spend money with the built-in
 budgets (step 4) before you have seen them. Setup shows `Paused (new install: check budgets in Setup, then Resume)`. Look
-at Settings, Spending, then press Resume (dispatch panel in Settings, or the Board), or run `bin/baton dispatch resume`.
+at Settings, Spending, then press Resume (dispatch panel in Settings, or in Activity, Agents), or run `bin/baton dispatch resume`.
 It happens once: an existing install, and a config that says `enabled = true` or `enabled = false`, are never touched.
 While it is paused you can still press Run or use `baton run` yourself.
 
@@ -110,7 +110,7 @@ bin/baton init ~/code/myproject
 
 `init` creates `BACKLOG.md` (if there is none), installs the pre-commit quality gate (`baton check --staged`), and tracks
 the project. Without a matching root it stops and prints the `[[roots]]` lines to add. Restart `baton serve` after editing
-the config. `bin/baton add --project myproject "first task"` or the Board's add button puts work on the backlog; see
+the config. `bin/baton add --project myproject "first task"` or **New task** in the UI puts work on the backlog; see
 the format in the backlog section of the README.
 
 ## 4. Run an agent (this is where money is spent)
@@ -120,7 +120,7 @@ Install Claude Code (`npm install -g @anthropic-ai/claude-code`, then run `claud
 
 ```sh
 bin/baton add --project myproject --owner agent --size s "Add a --version flag"
-bin/baton run myproject T-1          # add put it in Ready; or press Run on the Board
+bin/baton run myproject T-1          # add put it in Ready; or press Run in Tasks
 ```
 
 The agent works in its own git worktree on a branch `baton/T-1-...`, under `~/.local/share/baton/worktrees`, never in

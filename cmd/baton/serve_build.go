@@ -210,7 +210,7 @@ func buildServe(ctx context.Context, e *env, log *slog.Logger, port int, deps se
 	ws.Routes = append(ws.Routes, eng.api.Routes)
 	ws.EnginesReady = eng.api.ReadyEngines
 	s := &serve{cfg: cfg, web: ws, d: d, rt: rt}
-	live := &web.Live{DB: e.db, Prices: prices, Notify: alert}
+	live := &web.Live{DB: e.db, Prices: prices, Notify: alert, Policy: e.cfg.Policy()}
 	switch cfg.Role {
 	case config.RoleServer:
 		ws.LogSecrets = web.ConnectorSecrets(creds)

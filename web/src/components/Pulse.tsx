@@ -22,15 +22,14 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function Pulse({ p, action }: { p: PulseData | undefined; action?: ReactNode }) {
+export function Pulse({ p }: { p: PulseData | undefined }) {
   return (
     <section className="panel" aria-labelledby="pulse-h">
       <div className="panel__head">
-        <h2 id="pulse-h">Pulse</h2>
+        <h2 id="pulse-h">This week</h2>
         <span className="muted" style={{ fontSize: 12.5 }}>
-          This week vs last
+          compared with last week
         </span>
-        {action}
       </div>
       {!p ? (
         <div className="pulse" aria-hidden="true">

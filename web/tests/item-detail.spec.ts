@@ -6,13 +6,15 @@ import { expect, test } from "@playwright/test";
 test("a new quick-captured item opens, shows Ready with no notes, and closes with Esc", async ({ page }) => {
   await page.goto("/?mock=1#/network");
   const title = `Detail capture ${Date.now()}`;
-  const picker = page.getByRole("region", { name: "Quick capture" }).getByLabel("Project", { exact: true });
+  await page.getByTestId("new-task").click();
+  const picker = page.getByTestId("capture").getByLabel("Project", { exact: true });
   await picker.selectOption("mobile-app");
   await page.getByPlaceholder("Describe a task, press Enter").fill(title);
   await page.getByPlaceholder("Describe a task, press Enter").press("Enter");
   await expect(page.getByRole("status").filter({ hasText: /Added T-\d+ to mobile-app/ })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Views" }).getByRole("link", { name: "Board" }).click();
+  await page.getByTestId("capture").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Tasks" }).click();
   const opener = page.getByRole("region", { name: "Ready" }).getByRole("button", { name: title });
   await opener.click();
 

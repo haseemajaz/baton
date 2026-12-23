@@ -11,18 +11,17 @@ const send = async (page: Page, text: string) => {
 };
 const card = (page: Page) => page.getByTestId("proposal-card").last();
 
-test("Ask leads the rail on the server and is absent on a local Baton", async ({ page }) => {
+test("Ask is in the menu on the server and is absent on a local Baton", async ({ page }) => {
   await page.goto(ASK);
   const rail = page.getByRole("navigation", { name: "Sections" });
-  await expect(rail.locator(".rail__link").first()).toHaveAccessibleName("Ask");
-  await expect(rail.getByRole("link", { name: "Ask" })).toHaveAttribute("aria-current", "page");
+  await expect(rail.getByRole("link", { name: "Ask", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Ask", level: 1 })).toBeVisible();
   await expect(page).toHaveTitle(/Ask/);
   await expect(page.getByTestId("ask-empty")).toBeVisible();
 
   await page.goto("/?mock=1#/network");
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Network" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Ask" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /^Today/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Ask", exact: true })).toHaveCount(0);
   // the route still opens, with an explanation instead of a chat
   await page.goto("/?mock=1#/ask");
   await expect(page.getByTestId("ask-unavailable")).toBeVisible();
@@ -192,11 +191,11 @@ test("a card left applying shows a notice and can only be dismissed, after a con
   await page.goto(ASK);
   await send(page, "baton: !applying do it");
   const note = page.getByTestId("ask-applying");
-  await expect(note).toContainText("check the Board");
+  await expect(note).toContainText("check Tasks");
   await expect(page.getByTestId("ask-file")).toHaveCount(0);
   await note.getByRole("button", { name: "Dismiss" }).click();
   const dlg = page.locator("dialog[open]");
-  await expect(dlg.locator(".confirm__sentence")).toHaveText("Dismiss this card; tasks already filed stay on the Board.");
+  await expect(dlg.locator(".confirm__sentence")).toHaveText("Dismiss this card; tasks already filed stay in Tasks.");
   await dlg.getByRole("button", { name: "Dismiss" }).click();
   await expect(page.getByTestId("ask-applying")).toHaveCount(0);
   await expect(page.getByText("dismissed", { exact: true })).toBeVisible();

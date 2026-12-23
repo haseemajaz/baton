@@ -7,7 +7,7 @@ test.skip(!process.env.BATON_SCREENSHOTS, "set BATON_SCREENSHOTS=1 (npm run scre
 const OUT = "../docs/screenshots";
 
 const VIEWS: { route: string; file: string; ready: string }[] = [
-  { route: "network", file: "network", ready: "[data-testid=center-card]" },
+  { route: "network", file: "today", ready: "[data-testid=project-card]" },
   { route: "agents", file: "agents", ready: "main" },
   { route: "board", file: "board", ready: "main" },
   { route: "timeline", file: "timeline", ready: "main" },
@@ -30,7 +30,7 @@ for (const v of VIEWS) {
 
 test.describe("phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  for (const v of [{ route: "board", file: "mobile-board" }, { route: "agents", file: "mobile-agents" }]) {
+  for (const v of [{ route: "network", file: "mobile-today" }, { route: "board", file: "mobile-board" }, { route: "agents", file: "mobile-agents" }]) {
     test(`screenshot ${v.file}`, async ({ page }) => {
       await page.goto(`/?mock=1#/${v.route}`);
       await expect(page.locator("main").first()).toBeVisible();

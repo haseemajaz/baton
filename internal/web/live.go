@@ -7,6 +7,8 @@ import (
 
 	"baton/internal/agents"
 	"baton/internal/events"
+	"baton/internal/projects"
+	"baton/internal/restrict"
 	"baton/internal/state"
 	"baton/internal/usage"
 )
@@ -34,6 +36,8 @@ type Live struct {
 	// Notify is called when one of the owner's sessions starts waiting for an
 	// approval; nil = no notifications.
 	Notify func(title, body string)
+	// Policy says which projects are not named in a notification (the zero value names none).
+	Policy restrict.Policy
 
 	primed  bool
 	states  map[string]string
@@ -67,11 +71,7 @@ func (l *Live) Sync() error {
 		}
 		_ = events.Record(l.DB, "agent_state", a.ProjectID, stateText(a))
 		if a.State == agents.StateApproval && waitsForOwner(a) && l.Notify != nil {
-			where := a.Project
-			if where == "" {
-				where = "a session"
-			}
-			l.Notify("Agent waits for approval", strings.TrimSpace(fmt.Sprintf("%s: %s %s", where, a.Tool, a.LastAction)))
+			l.Notify("Agent waits for approval", l.waitText(a))
 		}
 	}
 	for k := range l.states {
@@ -84,6 +84,17 @@ func (l *Live) Sync() error {
 	}
 	l.primed = true
 	return nil
+}
+
+// waitText says which session waits. It leaves Baton (Telegram and the other channels), so a work
+// project, a session of no known project and a text with a restricted term are not named.
+func (l *Live) waitText(a agents.Session) string {
+	text := strings.TrimSpace(fmt.Sprintf("%s: %s %s", a.Project, a.Tool, a.LastAction))
+	p, err := projects.Get(l.DB, a.ProjectID)
+	if a.ProjectID == "" || err != nil || l.Policy.Hidden(p.Profile, p.Name) || l.Policy.Mentions(text) {
+		return "a " + a.Tool + " session: open Baton to see which one"
+	}
+	return text
 }
 
 // stateText is "<tool> <short session> <state>[: <last action>]".

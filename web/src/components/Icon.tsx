@@ -2,7 +2,7 @@
 
 export type IconName =
   | "ask"
-  | "network"
+  | "today"
   | "board"
   | "projects"
   | "timeline"
@@ -33,8 +33,7 @@ export type IconName =
 
 const paths: Record<IconName, string> = {
   ask: "M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5ZM8 10h8M8 13h5",
-  network:
-    "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM5 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM19 4.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 15.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM19 15.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6.6 7.6l3.4 3M17.4 7.6l-3.4 3M6.6 16.4l3.4-3M17.4 16.4l-3.4-3",
+  today: "M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20M4 13.5 6.5 6h11l2.5 7.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18v-4.5Z",
   board: "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v11h-4z",
   projects: "M4 6.5A1.5 1.5 0 0 1 5.5 5H10l2 2.5h6.5A1.5 1.5 0 0 1 20 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11ZM4 10.5h16",
   timeline: "M4 12h16M7 8v8M12 6v12M17 9v6",

@@ -673,8 +673,8 @@ func (b *Bot) createdText(res orchestrator.Result, l orchestrator.Lang) string {
 func filedLine(res orchestrator.Result, ids []string, project string, l orchestrator.Lang) string {
 	if res.Where != "" {
 		// A task for a Mac project is always queued held: autostart covers server projects only.
-		return fmt.Sprintf(l.Tr("Queued %d task(s) for %s on %s: they appear when the Mac is online. Held: press Run on the Board once they appear (autostart covers server projects only).",
-			"Ve frontě %d úkolů pro %s na %s: objeví se, až bude Mac online. Čekají: po objevení stiskni Run na Boardu (automatické spuštění platí jen pro projekty na serveru)."), len(res.Items), project, res.Where)
+		return fmt.Sprintf(l.Tr("Queued %d task(s) for %s on %s: they appear when the Mac is online. Held: press Run in Tasks once they appear (autostart covers server projects only).",
+			"Ve frontě %d úkolů pro %s na %s: objeví se, až bude Mac online. Čekají: po objevení stiskni Run v Tasks (automatické spuštění platí jen pro projekty na serveru)."), len(res.Items), project, res.Where)
 	}
 	list := strings.Join(ids, ", ")
 	switch res.Start {

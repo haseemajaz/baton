@@ -1,6 +1,7 @@
 package web
 
 import (
+	"baton/internal/restrict"
 	"context"
 	"encoding/json"
 	"errors"
@@ -753,7 +754,7 @@ func TestLiveRecordsChangesOnce(t *testing.T) {
 	s, p := newServer(t)
 	now := time.Now().Truncate(time.Second)
 	var notes []string
-	l := &Live{DB: s.DB, Prices: s.Prices, Now: func() time.Time { return now },
+	l := &Live{DB: s.DB, Prices: s.Prices, Now: func() time.Time { return now }, Policy: restrict.New("work", true, nil),
 		Notify: func(title, body string) { notes = append(notes, title+": "+body) }}
 	apply(t, s, agents.HookEvent{TS: now.Add(-time.Minute), Event: "Stop", Session: "s-before-start", Cwd: p.Path})
 	if err := agents.RecordBrainEvent(s.DB, agents.BrainEvent{TS: now.Add(-time.Minute), Tool: "claude", Session: "s0", Op: "read", Target: "old.md"}); err != nil {
