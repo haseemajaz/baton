@@ -7,6 +7,7 @@ import (
 
 	"baton/internal/autopilot"
 	"baton/internal/config"
+	"baton/internal/dispatch"
 	"baton/internal/notify"
 	"baton/internal/orchestrator"
 	"baton/internal/projects"
@@ -62,6 +63,10 @@ func (s *serve) wireAutopilot(e *env, log *slog.Logger, deps serveDeps, sender n
 			// Git work must not stop half-way when Baton is told to stop.
 			err := review.Merge(context.WithoutCancel(ctx), d, projectID, itemID)
 			return sha, err
+		},
+		// An open "Request changes" on the run's pull request holds the merge (T-77).
+		Objection: func(ctx context.Context, r dispatch.Run) (string, error) {
+			return s.syncer.ReviewObjection(ctx, r.ProjectID, r.ID, r.Branch)
 		},
 		RevertMerge: func(ctx context.Context, projectID, sha, who string) error {
 			d := review.Deps{DB: e.db, Cfg: cfg, Vault: ws.Vault, Now: ws.Now, Who: who, Sync: ws.ReviewSync, Push: ws.ReviewPush, Preflight: ws.ReviewPreflight,

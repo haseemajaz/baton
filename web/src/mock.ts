@@ -43,6 +43,7 @@ import type {
   ProjectListResponse,
   ProjectRow,
   PlanWait,
+  Reminder,
   QueuedResponse,
   SpendingLimits,
   SpendingView,
@@ -2241,6 +2242,45 @@ const askHooks: AskHooks = {
   err: (status, message) => new MockError(status, message),
 };
 
+/* ---------- one-off start times and reminders (T-79) ---------- */
+
+// `&badstart=1`: T-12 carries a start time nobody can read.
+if (params.get("badstart") === "1") backlog.find((i) => i.project_id === "billing-service" && i.id === "T-12")?.notes.push({ key: "Start-at", text: "next full moon" });
+
+let nextReminderId = 2;
+const pendingReminders: Reminder[] = [];
+const sentReminders: Reminder[] = [{ id: 1, project: "", item: "", text: "Renew the wildcard certificate", due: "2026-12-18 09:00" }];
+
+/** A stand-in for schedule.ParseWhen: the forms the tests type, at the same refusals. */
+function mockWhen(when: string): string {
+  const m = /^(?:(tomorrow|friday) ?)?(?:at )?(\d{1,2}:\d{2})?$|^in (\d+) (hours|days)$/i.exec(when.trim());
+  if (!m || !when.trim()) {
+    throw new MockError(400, `invalid: "${when}" is not a time I understand (examples: 02:00, Friday, tomorrow 14:00, in 2 hours, 2026-12-31 18:00)`);
+  }
+  return `2026-12-25 ${(m[2] ?? "09:00").padStart(5, "0")}`;
+}
+
+function setStartAt(projectId: string, id: string, when: string): { item: BacklogItem } {
+  const it = backlog.find((i) => i.project_id === projectId && i.id === id);
+  if (!it) throw new MockError(400, `invalid: no item ${id}`);
+  if (when.trim()) {
+    const at = mockWhen(when);
+    if (it.status !== "ready") throw new MockError(400, `invalid: ${id} is not a task in Ready`);
+    if (it.tags.includes("held")) throw new MockError(400, `invalid: ${id} is tagged #held, it starts only when you press Run`);
+    it.notes = [...it.notes.filter((n) => n.key !== "Start-at"), { key: "Start-at", text: at }];
+  } else {
+    it.notes = it.notes.filter((n) => n.key !== "Start-at");
+  }
+  return { item: it };
+}
+
+function addReminder(b: Record<string, unknown>): { id: number; due: string } {
+  const due = mockWhen(String(b.when ?? ""));
+  const r = { id: nextReminderId++, project: String(b.project ?? ""), item: String(b.item ?? ""), text: String(b.text ?? "").trim(), due };
+  pendingReminders.push(r);
+  return { id: r.id, due };
+}
+
 function route(method: string, p: string[], q: URLSearchParams, b: Record<string, unknown>): unknown {
   const [, a, x, y, z] = p;
   if (method === "GET") {
@@ -2333,6 +2373,8 @@ function route(method: string, p: string[], q: URLSearchParams, b: Record<string
         return { sessions: liveSessions() };
       case "system":
         return systemStatus();
+      case "reminders":
+        return { reminders: pendingReminders, sent: sentReminders, time_zone: "Europe/Prague" };
       case "dispatch":
         return dispatchStatus();
       case "runs":
@@ -2398,6 +2440,14 @@ function route(method: string, p: string[], q: URLSearchParams, b: Record<string
       backlog.push(it);
       emit(pushEvent("item_added", proj.id, `${it.id} added: ${it.title}`));
       return { item: it };
+    }
+    if (a === "items" && x && y && z === "start-at") return setStartAt(x, y, String(b.when ?? ""));
+    if (a === "reminders" && !x) return addReminder(b);
+    if (a === "reminders" && y === "cancel") {
+      const i = pendingReminders.findIndex((r) => r.id === Number(x));
+      if (i < 0) throw new MockError(404, "not found");
+      pendingReminders.splice(i, 1);
+      return { ok: true };
     }
     if (a === "items" && x && y && z === "comments") {
       const text = typeof b.text === "string" ? b.text.trim() : "";

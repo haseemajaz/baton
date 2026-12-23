@@ -18,6 +18,7 @@ import (
 	"baton/internal/dispatch"
 	"baton/internal/engines"
 	"baton/internal/gate"
+	"baton/internal/gitenv/gitenvtest"
 )
 
 // helperArg makes the test binary `baton runner helper`: the harness runs
@@ -28,6 +29,7 @@ func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == helperArg {
 		os.Exit(HelperMain(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
 	}
+	gitenvtest.DropInjectedConfig()
 	for k, v := range map[string]string{
 		"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
 		// What baton serve's environment may hold: none of it may reach an agent.

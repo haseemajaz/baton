@@ -8,9 +8,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"baton/internal/gitenv/gitenvtest"
 )
 
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	// Keep the developer's global git config (hooksPath, signing, templates) out of the temp repos.
 	_ = os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	_ = os.Setenv("GIT_CONFIG_NOSYSTEM", "1")

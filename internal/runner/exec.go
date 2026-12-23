@@ -2,6 +2,7 @@ package runner
 
 import (
 	"baton/internal/egress"
+	"baton/internal/gomodcache"
 	"baton/internal/safego"
 	"bytes"
 	"context"
@@ -510,6 +511,11 @@ func (s *Server) runEnv(p runPaths, req dispatch.RemoteRequest) []string {
 	env := []string{"PATH=" + s.path() + ":" + filepath.Join(p.dir, "go", "bin") + ":" + filepath.Join(p.dir, "bin"), "HOME=" + p.home, "SHELL=/bin/sh",
 		"TMPDIR=" + p.tmp, "GOENV=off", "GOFLAGS=-modcacherw", "GOPATH=" + filepath.Join(p.dir, "go"),
 		"GOCACHE=" + filepath.Join(p.dir, "cache", "go-build"), "XDG_CACHE_HOME=" + filepath.Join(p.dir, "cache")}
+	if dir := gomodcache.Dir(s.ReposDir); dir != "" {
+		if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+			env = append(env, "GOPROXY="+gomodcache.AgentProxy(dir))
+		}
+	}
 	if req.EgressProxy != "" {
 		env = append(env, egress.ProxyEnv(req.EgressProxy)...)
 	}

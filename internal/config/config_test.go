@@ -573,6 +573,12 @@ func TestBreakerEgressAndBudgetConfig(t *testing.T) {
 	if c := write("[dispatch]\nadaptive_caps = false\nreview_cap_usd = 0.5\nfix_runs = 0\n"); c.Dispatch.AdaptiveCaps || c.Dispatch.ReviewCapUSD != 0.5 || c.Dispatch.FixRuns != 0 {
 		t.Fatalf("adaptive_caps, review_cap_usd and fix_runs are read from the file: %+v", c.Dispatch)
 	}
+	if !c.Dispatch.Lessons {
+		t.Fatal("lessons after every run (T-78) are on by default")
+	}
+	if c := write("[dispatch]\nlessons = false\n"); c.Dispatch.Lessons {
+		t.Fatal("lessons = false is read from the file")
+	}
 	server := func(extra string) Config {
 		return write("role = \"server\"\n[server]\npublic_host=\"h\"\naccess_team=\"t\"\naccess_aud=\"a\"\nallowed_email=\"e@x.y\"\nforgejo_url=\"https://f\"\n[git]\nname=\"n\"\nemail=\"n@x.y\"\n" + extra)
 	}

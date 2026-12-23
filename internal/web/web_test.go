@@ -217,7 +217,11 @@ func TestSSEDeliversEvent(t *testing.T) {
 func TestSPAFallback(t *testing.T) {
 	s, _ := newServer(t)
 	rec := do(t, s.Handler(), "GET", "/board", "")
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<") {
+	if _, err := os.Stat("dist/index.html"); err != nil { // no make ui yet, as in an agent's clone
+		if rec.Code != 404 || !strings.Contains(rec.Body.String(), "make ui") {
+			t.Fatalf("spa without a built UI: %d %s", rec.Code, rec.Body.String())
+		}
+	} else if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<") {
 		t.Fatalf("spa: %d", rec.Code)
 	}
 	if rec := do(t, s.Handler(), "GET", "/api/nope", ""); rec.Code != 404 {
@@ -475,5 +479,39 @@ func TestBacklogReportsDependencies(t *testing.T) {
 	rec = do(t, h, "POST", "/api/items/"+p.ID+"/T-2/move", `{"status":"ready"}`)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"waiting_for":[]`) {
 		t.Fatalf("T-1 is Done, nothing to wait for: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A learned lesson is approved only with the hash of the diff that was shown.
+func TestLessonDecisionNeedsTheShownHash(t *testing.T) {
+	s, _ := newServer(t)
+	dir := s.Cfg.BatonRepo
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "BACKLOG.md"), []byte("# Backlog\n\n## Needs decision\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rd := retro.Deps{DB: s.DB, Cfg: s.Cfg, Vault: s.Vault}
+	p := retro.BatonProject(rd)
+	p.ID, p.Name, p.Profile, p.Track = projects.ID(dir), "baton", "private", projects.TrackTracked
+	if _, err := projects.Sync(s.DB, []projects.Project{p}); err != nil {
+		t.Fatal(err)
+	}
+	if err := projects.SetTrack(s.DB, p.ID, projects.TrackTracked); err != nil {
+		t.Fatal(err)
+	}
+	s.BeforeDecide = func(sha string) func(projects.Project, backlog.Item, string) error { return retro.DecideHook(rd, sha) }
+	a, err := retro.FileLessons(rd, "r-1", "alpha T-1", []string{"Close the rows first."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	url := "/api/decisions/" + p.ID + "/" + a.ID
+	if rec := do(t, s.Handler(), "POST", url, `{"answer":"(a) apply"}`); rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("without the hash: %d %s", rec.Code, rec.Body)
+	}
+	d := needsYouDecision(t, s, a.ID)
+	if rec := do(t, s.Handler(), "POST", url, `{"answer":"(a) apply","diff_sha256":"`+d.DiffSHA256+`"}`); rec.Code != http.StatusOK {
+		t.Fatalf("with the shown hash: %d %s", rec.Code, rec.Body)
 	}
 }

@@ -14,6 +14,7 @@ import (
 
 	"baton/internal/backlog"
 	"baton/internal/config"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/projects"
 	"baton/internal/state"
 )
@@ -21,6 +22,7 @@ import (
 // TestMain isolates HOME (backlog lock files) and git's global/system config
 // (the owner's hooksPath and signing must not leak into the temp repos).
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "dispatch-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

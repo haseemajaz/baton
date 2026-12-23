@@ -174,24 +174,28 @@ func validate(cfg config.Config, p Proposal) string {
 	return ""
 }
 
-// fileProposal adds the D- item and writes its diff under the ID it got.
+// fileProposal adds the D- item of a weekly proposal.
 func fileProposal(d Deps, p Proposal) (Added, error) {
+	return fileDecision(d, backlog.Item{
+		Kind: backlog.KindDecision, Status: backlog.NeedsDecision, Title: p.Title, Tags: []string{"retro"},
+		Notes: []backlog.Note{
+			{Key: backlog.KeyContext, Text: p.Observation},
+			{Key: backlog.KeyOptions, Text: "(a) apply (b) reject"},
+			{Key: backlog.KeyRecommendation, Text: "(a) if the expected effect is worth it: " + p.ExpectedEffect},
+		},
+		Body: []string{"Metric: " + p.Metric, "Revert if: " + p.RevertIf},
+	}, p.Diff)
+}
+
+// fileDecision adds the D- item to baton's backlog and writes its diff under the ID it got.
+func fileDecision(d Deps, it backlog.Item, diff string) (Added, error) {
 	bp := BatonProject(d)
 	var added backlog.Item
 	var diffPath string
 	err := backlog.OpenStore(bp.Path).Update(func(doc *backlog.Document) error {
 		n := doc.NextNum(backlog.KindDecision)
 		rel := fmt.Sprintf("proposals/D-%d.diff", n)
-		it := backlog.Item{
-			Kind: backlog.KindDecision, Status: backlog.NeedsDecision, Title: p.Title, Tags: []string{"retro"},
-			Notes: []backlog.Note{
-				{Key: backlog.KeyContext, Text: p.Observation},
-				{Key: backlog.KeyOptions, Text: "(a) apply (b) reject"},
-				{Key: backlog.KeyRecommendation, Text: "(a) if the expected effect is worth it: " + p.ExpectedEffect},
-				{Key: backlog.KeyDiff, Text: rel},
-			},
-			Body: []string{"Metric: " + p.Metric, "Revert if: " + p.RevertIf},
-		}
+		it.Notes = append(it.Notes, backlog.Note{Key: backlog.KeyDiff, Text: rel})
 		added = *doc.Add(it)
 		if added.ID != fmt.Sprintf("D-%d", n) {
 			return fmt.Errorf("retro: expected D-%d, got %s", n, added.ID)
@@ -200,7 +204,7 @@ func fileProposal(d Deps, p Proposal) (Added, error) {
 		if err := os.MkdirAll(filepath.Dir(diffPath), 0o700); err != nil {
 			return fmt.Errorf("proposals dir: %w", err)
 		}
-		return writeAtomic(diffPath, []byte(p.Diff), 0o600)
+		return writeAtomic(diffPath, []byte(diff), 0o600)
 	})
 	if err != nil {
 		return Added{}, err
@@ -250,7 +254,7 @@ func ensureLessonsNote(v brain.Vault) error {
 	if _, err := os.Stat(filepath.Join(v.Root, filepath.FromSlash(LessonsNote))); err == nil {
 		return nil
 	}
-	body := "Lessons from baton's weekly retro: what made agent coding cheaper or better, with numbers.\n\n## Lessons"
+	body := "Lessons from baton's weekly retro and from single agent runs: what made agent coding cheaper or better, with numbers.\n\n## Lessons"
 	err := v.Create(LessonsNote, "Agent Coding Lessons", []string{"baton", "agents"}, body)
 	if errors.Is(err, brain.ErrExists) {
 		return nil

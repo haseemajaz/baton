@@ -324,13 +324,19 @@ func TestDefaultAllowParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "github.com", "codeload.github.com", "objects.githubusercontent.com", "api.anthropic.com"} {
+	for _, want := range []string{"registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "github.com", "codeload.github.com", "objects.githubusercontent.com", "vuln.go.dev", "nodejs.org", "api.anthropic.com"} {
 		ok := false
 		for _, r := range rs {
 			ok = ok || r.Allows(want, 443)
 		}
 		if !ok {
 			t.Errorf("the default allowlist lacks %s", want)
+		}
+	}
+	// Anyone can upload there, so an agent could send data out (T-106 fetches modules another way).
+	for _, r := range rs {
+		if r.Allows("storage.googleapis.com", 443) {
+			t.Error("the default allowlist has storage.googleapis.com")
 		}
 	}
 }

@@ -74,7 +74,8 @@ func TestSkillsHaveFrontmatter(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Besides these, an installation may keep workspace skills
-	// standards-<profile> (loaded for projects of that root profile).
+	// standards-<profile> (loaded for projects of that root profile), and the owner may approve
+	// skills learned from runs (learned-*, T-78).
 	known := map[string]bool{}
 	for _, tc := range tests {
 		known[tc.name] = true
@@ -82,14 +83,18 @@ func TestSkillsHaveFrontmatter(t *testing.T) {
 	for _, d := range dirs {
 		name := filepath.Base(filepath.Dir(d))
 		if !known[name] {
-			if !strings.HasPrefix(name, "standards-") {
+			maxWords := 0
+			switch {
+			case strings.HasPrefix(name, "learned-"):
+				maxWords = 400
+			case !strings.HasPrefix(name, "standards-"):
 				t.Errorf("unexpected skill %s", name)
 			}
 			tests = append(tests, struct {
 				name     string
 				maxWords int
 				optional bool
-			}{name, 0, false})
+			}{name, maxWords, false})
 		}
 	}
 	for _, tc := range tests {

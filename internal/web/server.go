@@ -137,6 +137,8 @@ type Server struct {
 
 	// Ask is the one chat (server role); nil = no Ask routes.
 	Ask *orchestrator.Service
+	// CanRemind reports that some channel can deliver a reminder (T-79); nil = yes.
+	CanRemind func() bool
 
 	// Routines are the scheduled jobs (T-45); nil = no routine routes. Routines are created,
 	// changed, paused and deleted only from a session Passkey (above) accepts.
@@ -192,6 +194,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/items/{project}/{id}/move", s.moveItem)
 	mux.HandleFunc("POST /api/items/{project}/{id}/comments", s.commentItem)
 	mux.HandleFunc("POST /api/proposals/{id}/{action}", s.proposalAction)
+	mux.HandleFunc("POST /api/items/{project}/{id}/start-at", s.startAt)
+	mux.HandleFunc("GET /api/reminders", s.reminders)
+	mux.HandleFunc("POST /api/reminders", s.addReminder)
+	mux.HandleFunc("POST /api/reminders/{id}/cancel", s.cancelReminder)
 	mux.HandleFunc("GET /api/projects", s.projectList)
 	mux.HandleFunc("GET /api/projects/{id}", s.projectDetail)
 	mux.HandleFunc("POST /api/projects/dispatch-hold", s.dispatchHoldBulk)

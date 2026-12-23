@@ -18,6 +18,7 @@ import (
 	"baton/internal/config"
 	"baton/internal/dispatch"
 	"baton/internal/events"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/projects"
 	"baton/internal/review"
 	"baton/internal/settings"
@@ -25,6 +26,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "autopilot-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -1151,5 +1153,30 @@ func TestWorkProfileIsNeverCovered(t *testing.T) {
 				t.Fatalf("reviewable = %v, want %v", got, tc.covered)
 			}
 		})
+	}
+}
+
+func TestAnOpenObjectionHoldsTheAutoMerge(t *testing.T) {
+	f := newFixture(t, "main", "private")
+	why, fail := "owner asks for changes on pull request #1", error(nil)
+	bounded := false
+	f.svc.Objection = func(ctx context.Context, _ dispatch.Run) (string, error) {
+		_, bounded = ctx.Deadline()
+		return why, fail
+	}
+	id := f.run(map[string]string{"feature.go": "package a\n\nfunc F() {}\n"})
+	f.tick()
+	if rv := f.stays(id, OutcomeWaiting); rv.Final || rv.Detail != why || !bounded {
+		t.Fatalf("review = %+v bounded = %v", rv, bounded)
+	}
+	why, fail = "", errors.New("forgejo: HTTP 500")
+	f.tick()
+	if rv := f.stays(id, OutcomeWaiting); !strings.Contains(rv.Detail, "could not be read") {
+		t.Fatalf("review = %+v", rv)
+	}
+	fail = nil
+	f.tick()
+	if got := f.item(id).Status; got != backlog.Done || f.rv.calls() != 1 {
+		t.Fatalf("item = %v reviewer calls = %d", got, f.rv.calls())
 	}
 }

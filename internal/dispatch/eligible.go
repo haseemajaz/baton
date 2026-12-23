@@ -60,8 +60,31 @@ func candidate(cfg config.Config, p projects.Project, it backlog.Item) Candidate
 		Model: model, Tool: tool, Priority: it.Priority, proj: p, item: it}
 }
 
+// dueWindow is how long after its start time a scheduled task goes ahead of the queue.
+const dueWindow = 24 * time.Hour
+
+// compareCandidates orders the queue: tasks whose start time (T-79) has just come, then priority
+// p1..p3, then none, then the oldest item number.
+func compareCandidates(loc *time.Location, now time.Time) func(a, b Candidate) int {
+	rank := func(c Candidate) (int, int) {
+		due := 1
+		if t, ok := c.item.StartTime(loc); ok && !t.After(now) && now.Sub(t) < dueWindow {
+			due = 0
+		}
+		if c.Priority == 0 {
+			return due, 4
+		}
+		return due, c.Priority
+	}
+	return func(a, b Candidate) int {
+		da, pa := rank(a)
+		db, pb := rank(b)
+		return cmp.Or(cmp.Compare(da, db), cmp.Compare(pa, pb), cmp.Compare(a.item.Num, b.item.Num), cmp.Compare(a.Project, b.Project))
+	}
+}
+
 // Eligible lists the items the dispatcher may start on its own, best first
-// (priority p1..p3, then no priority; then oldest item number): Ready items
+// (compareCandidates): Ready items
 // owned by @agent in tracked git projects, not tagged #prod or #security, not
 // decisions, not waiting for a task that is not Done (backlog.Dependencies), without a running run, in projects with fewer than
 // MaxUnreviewed runs waiting for review (item still In review) and no
@@ -84,6 +107,7 @@ func Eligible(db *state.DB, cfg config.Config, now time.Time) ([]Candidate, erro
 	if err != nil {
 		return nil, err
 	}
+	loc := spending.Location(db, cfg)
 	var git []projects.Project
 	for _, p := range ps {
 		if !p.Git || unreviewed[p.ID] >= cfg.Dispatch.MaxUnreviewed || operationInProgress(p.Path) != "" {
@@ -97,21 +121,12 @@ func Eligible(db *state.DB, cfg config.Config, now time.Time) ([]Candidate, erro
 		it := r.Item
 		if it.Kind != backlog.KindTask || it.Owner != "agent" || running[r.Project.ID+"/"+it.ID] ||
 			slices.Contains(it.Tags, "prod") || slices.Contains(it.Tags, "security") || slices.Contains(it.Tags, backlog.TagHeld) || slices.ContainsFunc(it.Tags, backlog.IsNeedsTag) || len(r.Waiting) > 0 ||
-			!waiting[r.Project.ID+"/"+it.ID].IsZero() {
-			continue // (an item waiting for another task, or waiting for a person (any needs-* tag), or held until Run is pressed, or waiting out a delayed retry after an infrastructure failure, is not started on its own)
+			it.StartsLater(now, loc) || !waiting[r.Project.ID+"/"+it.ID].IsZero() {
+			continue // (an item waiting for another task, or waiting for a person (any needs-* tag), or held until Run is pressed, or scheduled for later, or waiting out a delayed retry after an infrastructure failure, is not started on its own)
 		}
 		out = append(out, candidate(cfg, r.Project, it))
 	}
-	slices.SortStableFunc(out, func(a, b Candidate) int {
-		pa, pb := a.Priority, b.Priority
-		if pa == 0 {
-			pa = 4
-		}
-		if pb == 0 {
-			pb = 4
-		}
-		return cmp.Or(cmp.Compare(pa, pb), cmp.Compare(a.item.Num, b.item.Num), cmp.Compare(a.Project, b.Project))
-	})
+	slices.SortStableFunc(out, compareCandidates(loc, now))
 	return out, nil
 }
 

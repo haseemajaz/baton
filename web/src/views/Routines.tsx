@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api, type Routine, type RoutineInput, type RoutineRun, type RoutinesView, type RoutineScheduleKind, type Size } from "../api";
 import { ConfirmButton } from "../components/ConfirmButton";
+import { Reminders } from "../components/Reminders";
 import { timeAgo, usd, useQuery } from "../lib";
 import "./routines.css";
 
@@ -446,6 +447,7 @@ export function Routines() {
           )}
         </>
       )}
+      <Reminders />
     </div>
   );
 }

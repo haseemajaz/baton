@@ -18,6 +18,7 @@ import (
 	"baton/internal/config"
 	"baton/internal/credentials"
 	"baton/internal/dispatch"
+	"baton/internal/gomodcache"
 	"baton/internal/runner"
 )
 
@@ -172,6 +173,9 @@ func wireRemote(cfg config.Config, d *dispatch.Dispatcher, creds credentials.Sto
 		return
 	}
 	d.Remote = &runner.Client{Socket: cfg.Server.RunnerSocket}
+	if dir := gomodcache.Dir(cfg.Server.ReposDir); dir != "" {
+		d.GoModules = &gomodcache.Cache{Dir: dir, Group: cfg.Server.ReposDir}
+	}
 	warnOldGit()
 	if creds != nil {
 		d.Token = func() (string, error) { return creds.Get("claude-token") }

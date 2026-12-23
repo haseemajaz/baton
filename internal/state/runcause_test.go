@@ -13,6 +13,9 @@ func TestRunCauseBackfill(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, q := range []string{
+		`DROP TABLE reminders`, `DELETE FROM goose_db_version WHERE version_id = 31`,
+		`DROP TABLE run_pulls`, `DELETE FROM goose_db_version WHERE version_id = 30`,
+		`DROP TABLE run_lessons`, `DELETE FROM goose_db_version WHERE version_id = 29`,
 		`ALTER TABLE runs DROP COLUMN state_at`, `ALTER TABLE runs DROP COLUMN cause`, `DELETE FROM goose_db_version WHERE version_id = 28`,
 		`INSERT INTO events (ts, kind, text) VALUES (1, 'run_requeued', 'T-1 interrupted by a restart; requeued (run r-restart)')`,
 	} {

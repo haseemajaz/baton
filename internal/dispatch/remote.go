@@ -183,6 +183,7 @@ func (d *Dispatcher) callRemote(ctx context.Context, req RemoteRequest) (res Run
 		}
 		req.ClaudeToken = tok
 	}
+	d.fillGoModules(ctx, req)
 	req, release, eerr := d.withEgress(ctx, req)
 	defer release()
 	if eerr != nil {
@@ -206,6 +207,22 @@ func (d *Dispatcher) callRemote(ctx context.Context, req RemoteRequest) (res Run
 		res.Err = errors.New(out.Error)
 	}
 	return res, out, err, true
+}
+
+// fillGoModules downloads the Go modules of the run's base commit into the cache agents read, since
+// they cannot reach every host modules come from. The base, never the run branch: what an agent wrote
+// there names nothing Baton fetches. A failure is logged; the run starts either way.
+func (d *Dispatcher) fillGoModules(ctx context.Context, req RemoteRequest) {
+	base := req.Gate.Base
+	if base == "" && req.ReportOnly {
+		base = req.StartSHA // a routine run starts at its base branch
+	}
+	if d.GoModules == nil || req.NoTools || base == "" {
+		return
+	}
+	if n, err := d.GoModules.Fill(ctx, req.Repo, base); err != nil {
+		slog.Warn("dispatch: Go modules not all fetched for the agent", "run", req.RunID, "modules", n, "err", err)
+	}
 }
 
 // runRemote sends the run to the runner, imports its bundle and finishes

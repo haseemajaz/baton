@@ -35,6 +35,23 @@ func (r *Registry) Notifier(host string) notify.Sender {
 	})
 }
 
+// CanNotify reports that a message has somewhere to go: Telegram with its token and chat, or any
+// other notification channel that is set up.
+func (r *Registry) CanNotify(host string) bool {
+	if len(r.Channels(host)) > 0 {
+		return true
+	}
+	if r.Creds == nil {
+		return false
+	}
+	tok, err := r.Creds.Get("telegram-token")
+	if err != nil || tok == "" {
+		return false
+	}
+	rw, err := r.load("telegram")
+	return err == nil && strings.TrimSpace(r.effective("telegram", rw.cfg)["chat_id"]) != ""
+}
+
 // TelegramLink is what the two-way chat needs: the bot token, the chat it listens to and the one
 // user it obeys there.
 type TelegramLink struct {

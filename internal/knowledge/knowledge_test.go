@@ -11,11 +11,13 @@ import (
 	"time"
 
 	"baton/internal/brain"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/projects"
 	"baton/internal/state"
 )
 
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	// Git in tests must not read the owner's global config (signing, hooks).
 	_ = os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	_ = os.Setenv("GIT_CONFIG_NOSYSTEM", "1")

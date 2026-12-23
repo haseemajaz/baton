@@ -92,6 +92,16 @@
 ## team member with Write in each, never owner or admin.
 # forgejo_adopt_owners = ["team"]
 
+## ForgejoPulls opens a Forgejo pull request for every run branch in review
+## (webhooks and on: pull_request workflows react to it). Default false: no
+## pull request is opened and no review is read.
+# forgejo_pulls = false
+
+## ForgejoReviewers lists the Forgejo logins whose "Request changes" on such
+## a pull request sends the item back to the agent, and holds an automatic
+## merge. Empty = pull requests are opened, no review is read.
+# forgejo_reviewers = ["you"]
+
 # telegram_chat = "<chat id>"
 
 # credentials_dir = "/etc/baton/credentials"
@@ -225,6 +235,12 @@
 ## FixRuns is how many automatic fix runs (0 or 1) a run whose gates failed gets before its item
 ## is Blocked.
 # fix_runs = 1
+
+## Lessons: after every finished task run a tool-less run (R-lessons-*, capped by review_cap_usd)
+## reads it and proposes lessons for the vault and skills for the kit as decisions in Baton's own
+## backlog; nothing is written before the owner approves. Server role with baton_repo only.
+## The reader uses only Claude without a provider profile: without one on the size-s route it waits.
+# lessons = true
 
 ## Breaker holds the failure circuit breaker.
 # [dispatch.breaker]

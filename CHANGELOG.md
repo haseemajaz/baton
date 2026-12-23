@@ -7,11 +7,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- Lessons after every agent run (server role): a run without tools reads each finished run and proposes lessons for
+  the vault and skills for the kit as decisions; nothing is written before the owner approves (`[dispatch] lessons`).
+- Server role, off by default (`[server] forgejo_pulls`): a Forgejo pull request per run branch in review, closed when
+  the run is merged or discarded. A "Request changes" by a login in `[server] forgejo_reviewers` sends the item back
+  with the review as its note and holds the autopilot's merge. Turning it on opens a pull request for every run already
+  in review, and webhooks and `on: pull_request` workflows react to them.
+- One-off scheduling: a start time on a task (`Start-at:` in `BACKLOG.md`) and reminder messages, from the item panel,
+  the Routines view and the chat (browser and Telegram).
 - Notification channels besides Telegram: Discord, Slack, ntfy, Matrix and a generic JSON webhook, any number at once.
+- Server role: Baton fetches the Go modules of a project before a run and agents read them from a shared, read-only
+  cache, so their Go builds and tests work behind the egress allowlist. `vuln.go.dev` and `nodejs.org` are allowed.
 
 ### Fixed
 
+- *Merge all approved* no longer offers runs that Merge then refuses (checked before Baton recorded the gated commit);
+  each has its own Merge that names the commit to confirm.
+- Approving a proposal that adds a file in a new folder of the kit no longer fails with "uncommitted changes".
 - The Mac installer waits for the old Baton to stop before it starts the new one, and says so when it cannot.
+- Server role: a failed unit whose name has a dash (`baton-weekly`) now reaches the alert command with its real name.
 - Moving a project to the server pushes its main branch first, so Forgejo makes it the default branch.
 
 ## [0.1.0] - 2026-12-22

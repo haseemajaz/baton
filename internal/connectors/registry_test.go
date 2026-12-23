@@ -667,3 +667,23 @@ func TestDefaultExecEnv(t *testing.T) {
 		t.Errorf("out = %q, %v", out, err)
 	}
 }
+
+// A reminder is accepted only while something can deliver it (T-79).
+func TestCanNotify(t *testing.T) {
+	r, _, _, creds := newReg(t)
+	if r.CanNotify("") {
+		t.Fatal("nothing is set up")
+	}
+	if err := creds.Set("telegram-token", "123456789:"+strings.Repeat("A", 35)); err != nil {
+		t.Fatal(err)
+	}
+	if r.CanNotify("") {
+		t.Fatal("a token without a chat delivers nothing")
+	}
+	if err := r.Configure("telegram", map[string]string{"chat_id": "42"}); err != nil {
+		t.Fatal(err)
+	}
+	if !r.CanNotify("") {
+		t.Fatal("Telegram is set up")
+	}
+}

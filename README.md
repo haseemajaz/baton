@@ -59,6 +59,12 @@ server role.
   step; connector cards explain where to get each key and take it in a write-only field; Add device pairs a new
   computer with a one-time code.
 - **Self-improvement**: a weekly retro proposes changes to the kit as decisions with a metric and a revert condition.
+  On the server every finished agent run is also read once by a run without tools, which may propose lessons for the
+  vault and, from a solved problem, a skill for the kit; nothing is written until you approve the decision, which
+  takes the browser, where its text is shown (`[dispatch] lessons = false` turns it off). An approved skill is
+  committed to `kit/skills/` in the server's baton repo; Claude Code and Codex use it only on the Mac, once the commit
+  is in the Mac's checkout and `./install.sh` has run there. Agents on the server do not get it. The reader runs on
+  Claude without a provider profile; when the route for size s has no such target ready, runs wait unread.
 - **Web UI**: local board, agents, brain, knowledge map, costs, network and projects views (Projects lists every project by workspace and folder, quiet ones and the Mac's included). The Map view (`#/map`) draws the vault's notes as a graph of their `[[wikilinks]]` (read-only; the archive conversations are off unless toggled, at most 1500 notes, project notes marked, notes iCloud has not downloaded left out and counted; a click shows the note's Status excerpt, never the full body). Settings > Spending edits the agent budget (daily pool, per-run caps, Codex runs per day, optional monthly budget, months counted in `[dispatch] time_zone`, default UTC); Costs shows the Claude and Codex plan limits (5-hour and weekly windows), and the dispatcher waits while a tool's window is at 90 % or more.
 
 ## The UI
@@ -466,6 +472,33 @@ location / {
 tailscale serve --bg --https=443 http://127.0.0.1:7420
 ```
 
+### Reviewing a run in Forgejo
+
+Off by default. With `[server] forgejo_pulls = true` every run branch in review gets a pull request on Forgejo within
+one sync round. Turning it on opens one for every run that is already in review, and whatever reacts to pull requests
+there (webhooks, `on: pull_request` workflows) starts reacting.
+
+With your login in `[server] forgejo_reviewers` (default empty: pull requests are opened, nothing is read back), submit
+a review as **Request changes**: the item goes back to Ready with the review text and that review's line comments as its
+send-back note, and the next run continues on the same branch and pull request. The text instructs an agent without any
+further check in Baton, and on Forgejo people with write access to the repo may be able to edit someone else's comment
+(not verified), so list reviewers only for repos where you trust everyone who can write.
+
+- Only *Request changes* sends back. A *Comment* review, a single line comment, a plain conversation comment and an
+  approval do not, and editing a text that was already read changes nothing.
+- A reviewer's latest verdict counts: a later approval or a dismissed review cancels the request. A review written on
+  an earlier commit than the run's is not sent back.
+- The login of Baton's own token is never a reviewer (the token needs `read:user` to tell which login that is).
+- A note holds 6000 characters; it ends with how many more comments are in the pull request.
+- While a reviewer's request is open, or the pull request cannot be read, the autopilot does not merge the run. Your own
+  Merge and *Merge all approved* in Baton are not held by it.
+- After a new commit, a reply on an old review thread is not read: submit a new *Request changes*.
+- Setting `forgejo_pulls` back to false closes nothing: Baton stops contacting Forgejo about pull requests, so close the
+  open ones there.
+
+The pull request is closed when its run is merged or discarded. Merge in Baton, not in Forgejo: a merge in Forgejo skips
+the gates and leaves the item in review.
+
 ### Adopting existing Forgejo repos
 
 Many projects already live in other Forgejo organisations (imported repos that other bots read and open PRs in). With
@@ -519,6 +552,32 @@ reports; a Mac work project with uploads off is only a pseudonym on the server, 
 control: list only organisations without work repos. A home move a Mac left half-done blocks the same repo for an hour;
 `baton home cancel [<repo>]` (or Cancel in the Projects view) lists and cancels such pending moves, and an adoption replaces
 one older than an hour. A Mac `home move` into an adopted repo pushes only its base branch.
+
+## Scheduled tasks and reminders
+
+In the browser's Ask or in Telegram, these are read by Baton itself (no model, no cost), in English or Czech:
+
+- `run T-5 at 02:00`, `run T-5 tomorrow 14:00`, `project: run T-5 in 2 hours` (`spusť T-5 ve 02:00`)
+- `remind me Friday to renew the certificate` (`připomeň mi v pátek ve 14 ...`)
+
+Times are in `[dispatch] time_zone`: `14:00`, `5pm`, `2:00 pm`, `ve 14`, `tomorrow`, `next Friday`, `příští pátek`,
+`in an hour`, `za týden`, `2026-12-31 18:00`. A time alone means its next occurrence, a day alone means 09:00. Put one
+clear time first; when the message could mean another time (`tomorrow evening`, `the report due Friday`), Baton asks
+instead of guessing. The item panel has the same two actions, and the Routines view lists the pending reminders, where
+they can be cancelled.
+
+A start time is a `Start-at:` line under the task: the dispatcher does not start it earlier, and for 24 hours from that
+time puts it first in the queue (after that it waits its turn by priority like any task). It is not a promise to start
+at that minute (budget, concurrency, the pause, a held project and unreviewed runs still apply) and it grants nothing:
+a task that only starts when you press Run (`#held`, `#security`, `#prod`, `#needs-*`, or not `@agent` in Ready) is
+refused. Pressing Run in the browser ignores and removes the start time; Telegram `/run` refuses a task scheduled for
+later. Telegram can move a start time later, never earlier. A line Baton cannot read as a time holds the task.
+
+Reminders are sent by the server (Telegram and the other notification channels) or a local Baton (macOS
+notification), whatever the notification switch and quiet hours say. One is refused when nothing could deliver it, and
+a failed send is retried (after 30 seconds, then twice as long each time, at most hourly) while the Routines view shows
+it as overdue. A late one says when it was due. One about a work project says only that a reminder is due; the Routines
+view shows the text of the reminders sent in the last week. A satellite neither sends reminders nor sets start times.
 
 ## Ask (server role)
 

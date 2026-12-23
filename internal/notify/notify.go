@@ -34,6 +34,15 @@ func Desktop(title, body string) error {
 	return err
 }
 
+// MaxRunes is the longest title or body a notification shows.
+const MaxRunes = maxRunes
+
+// HasDesktop reports that this computer has a desktop notifier.
+func HasDesktop() bool {
+	_, err := exec.LookPath("osascript")
+	return err == nil
+}
+
 const (
 	maxRunes = 200
 	timeout  = 5 * time.Second

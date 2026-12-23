@@ -1,11 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, STATUS_LABEL, STATUSES, type BacklogItem, type ItemStatus, type Run } from "../api";
-import { invalidate } from "../lib";
+import { invalidate, useQuery } from "../lib";
 import { CommandState } from "./CommandState";
 import { Icon } from "./Icon";
 import { WhereBadge } from "./Links";
 import { ItemComments } from "./ItemComments";
+import { ItemSchedule } from "./ItemSchedule";
 import { MonoTile } from "./MonoTile";
 import type { ReviewTarget } from "./ReviewPanel";
 import { RunLog, type LogTarget } from "./RunLog";
@@ -217,6 +218,9 @@ export function ItemDetail({
   }, []);
 
   const review = canReview(it, run);
+  // A satellite neither sets start times nor sends reminders: it shows no controls for them.
+  const system = useQuery(() => api.system(), []).data;
+  const schedules = system !== undefined && system !== null && !system.links?.server;
   // the running run, else the last one the backlog names
   const runId = run?.id ?? it.notes.findLast((n) => n.key === "Run")?.text.trim();
   const [log, setLog] = useState<LogTarget | null>(null);
@@ -317,6 +321,7 @@ export function ItemDetail({
             )}
           </section>
 
+          {it.kind === "task" && it.status !== "done" && !it.where && schedules && <ItemSchedule key={`schedule-${key}`} it={it} />}
           <ItemComments key={key} it={it} />
         </div>
 

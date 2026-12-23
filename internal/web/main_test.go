@@ -5,12 +5,15 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"baton/internal/gitenv/gitenvtest"
 )
 
 // TestMain points HOME at a temp dir so lock files never land in the real
 // ~/.local/share/baton, and isolates git from the global/system config
 // (the owner's hooksPath and signing must not leak into the temp repos).
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "web-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

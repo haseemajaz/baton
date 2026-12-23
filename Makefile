@@ -11,6 +11,7 @@ lint:
 	golangci-lint run ./...
 test:
 	go test -race ./...
+	@test ! -x scripts/drop-paths_test.sh || scripts/drop-paths_test.sh
 ui:
 	cd web && npm ci && npm run build
 build:

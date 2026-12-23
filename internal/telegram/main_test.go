@@ -18,6 +18,7 @@ import (
 	"baton/internal/backlog"
 	"baton/internal/brain"
 	"baton/internal/config"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/orchestrator"
 	"baton/internal/projects"
 	"baton/internal/state"
@@ -31,6 +32,7 @@ const (
 
 // TestMain isolates HOME: the backlog lock files and the brain's lock dir live under it.
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "telegram-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

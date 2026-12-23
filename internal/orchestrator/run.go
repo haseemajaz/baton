@@ -12,7 +12,9 @@ import (
 	"baton/internal/events"
 	"baton/internal/projects"
 	"baton/internal/satellite"
+	"baton/internal/schedule"
 	"baton/internal/settings"
+	"baton/internal/spending"
 )
 
 // itemIDRe is the shape of a task id (T-45).
@@ -83,6 +85,15 @@ func (s *Service) RunFromTelegram(ctx context.Context, name, itemID, who string,
 		if lt := strings.ToLower(t); lt == "security" || lt == "prod" || backlog.IsNeedsTag(lt) {
 			return refuse("%s is tagged #%s: that never starts without you in the browser.", "%s má tag #%s: bez tebe v prohlížeči se nikdy nespustí.", itemID, lt)
 		}
+	}
+	// A start time is the owner's "not before": only his Run in the browser overrides it.
+	if loc := spending.Location(s.DB, s.Cfg); it.StartsLater(s.now(), loc) {
+		// Only a time read back is repeated: an unreadable note is free text and stays in Baton.
+		at, ok := it.StartTime(loc)
+		if !ok {
+			return refuse("%s is scheduled, but its start time cannot be read; fix it or start it in the browser.", "%s je naplánovaný, ale čas startu nejde přečíst; oprav ho, nebo úkol spusť v prohlížeči.", itemID)
+		}
+		return refuse("%s is scheduled to start at %s; start it in the browser if you want it now.", "%s je naplánovaný na %s; pokud ho chceš hned, spusť ho v prohlížeči.", itemID, at.Format(schedule.Layout))
 	}
 	// The owner's own Run may exceed the caps; a start from Telegram is the dispatcher's kind of start
 	// (authority given in advance) and keeps to them.

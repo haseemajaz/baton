@@ -12,6 +12,7 @@ import (
 	"baton/internal/backlog"
 	"baton/internal/gate"
 	"baton/internal/projects"
+	"baton/internal/routing"
 	"baton/internal/settings"
 )
 
@@ -328,4 +329,57 @@ func TestBaseGuardRefusesARunAndARoutine(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.Wait()
+}
+
+// The reader of finished runs (T-78) never runs on a provider profile: its prompt may hold vault text.
+func TestRunRoutineNoProfile(t *testing.T) {
+	for name, tc := range map[string]struct {
+		chain []routing.Target
+		model string // "" = refused
+	}{
+		"only a profile":                {[]routing.Target{tDeepSeek}, ""},
+		"another engine":                {[]routing.Target{tGemini}, ""},
+		"a plain Claude fallback works": {[]routing.Target{tDeepSeek, tOpus}, tOpus.Model},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			p := f.repo("alpha", projects.TrackTracked, backlogMD())
+			r := &fakeRunner{}
+			d := f.dispatcher(r, true)
+			d.Router = &fakeRouter{chains: map[string][]routing.Target{"s/implementer": tc.chain}}
+			job := routineJob(p)
+			job.Size, job.NoTools, job.NoProfile = "s", true, true
+			_, err := d.RunRoutine(context.Background(), job)
+			specs := r.Specs()
+			if tc.model == "" {
+				if !errors.Is(err, ErrNotNow) || len(specs) != 0 {
+					t.Fatalf("err = %v, specs = %+v", err, specs)
+				}
+				return
+			}
+			if err != nil || len(specs) != 1 || specs[0].Profile != "" || specs[0].Model != tc.model {
+				t.Fatalf("err = %v, specs = %+v", err, specs)
+			}
+		})
+	}
+}
+
+// However many finished runs it fails to read, the reader is one item to the circuit breaker.
+func TestLessonRunsDoNotTripTheBreakerAlone(t *testing.T) {
+	f := newFixture(t)
+	p := f.repo("alpha", projects.TrackTracked, backlogMD())
+	d := f.dispatcher(&fakeRunner{fn: func(context.Context, RunSpec) RunResult {
+		return RunResult{Err: errors.New("API error: 529 overloaded")}
+	}}, true)
+	for _, item := range []string{"T-1", "T-2", "T-3", "T-4"} {
+		job := routineJob(p)
+		job.ItemID = LessonsItemPrefix + item
+		res, err := d.RunRoutine(context.Background(), job)
+		if err != nil || res.Infra == "" {
+			t.Fatalf("%s: %+v %v", item, res, err)
+		}
+	}
+	if d.BreakerService().Tripped() {
+		t.Fatal("the lesson runs tripped the breaker")
+	}
 }

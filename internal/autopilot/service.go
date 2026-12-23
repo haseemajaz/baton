@@ -45,6 +45,9 @@ type Outcome struct {
 	MergeCommit string
 }
 
+// objectionTimeout bounds one call of Service.Objection.
+const objectionTimeout = 20 * time.Second
+
 // MergeGuard is what a merge must keep to: the branch tip that was judged, and a check of what the
 // merge is about to commit.
 type MergeGuard struct {
@@ -61,6 +64,9 @@ type Service struct {
 	// guard pins what lands to what was judged (review.Deps.ExpectTip and VerifyStaged). It returns
 	// the merge commit's sha when it made one.
 	Merge func(ctx context.Context, projectID, itemID string, guard MergeGuard) (sha string, err error)
+	// Objection says why the owner's review elsewhere holds a run back from an automatic merge
+	// ("" = nothing does; an error holds it too); nil = there is no such place.
+	Objection func(ctx context.Context, r dispatch.Run) (string, error)
 	// RevertMerge is review.Revert with the same sync and push; nil = reverting is not possible here.
 	RevertMerge func(ctx context.Context, projectID, sha, who string) error
 	// Report tells the owner (Telegram) about an auto-merge or a run that needs him; nil = none.
@@ -307,6 +313,11 @@ func (s *Service) consider(ctx context.Context, r dispatch.Run) {
 	rev.ApprovedTip = tip
 	out.Findings, rev.Findings = v.Findings, v.Findings
 
+	if why := s.objection(ctx, r); why != "" {
+		s.waiting(r, rev, out, OutcomeWaiting, why)
+		return
+	}
+
 	// The review took minutes: look again at everything that can have changed before landing it.
 	if !s.stillOK(ctx, p, r, tip) {
 		s.waiting(r, rev, out, OutcomeWaiting, "the conditions changed while the reviewer worked (paused, held, moved or capped)")
@@ -331,6 +342,20 @@ func (s *Service) consider(ctx context.Context, r dispatch.Run) {
 	default:
 		fail(OutcomeMergeFailed, true, oneLine(merr.Error(), 300), v.Findings)
 	}
+}
+
+// objection asks Objection, within a time limit; what cannot be asked holds the merge.
+func (s *Service) objection(ctx context.Context, r dispatch.Run) string {
+	if s.Objection == nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, objectionTimeout)
+	defer cancel()
+	why, err := s.Objection(ctx, r)
+	if err != nil {
+		return "its review could not be read: " + oneLine(err.Error(), 200)
+	}
+	return why
 }
 
 // review runs the independent reviewer on the diff and parses its verdict strictly.

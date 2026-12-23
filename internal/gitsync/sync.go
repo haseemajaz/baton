@@ -79,6 +79,8 @@ type Syncer struct {
 	// its base branch vanished from Forgejo (once, when the pause begins).
 	Alert func(title, body string)
 	Git   func(ctx context.Context, dir string, args ...string) (string, error)
+	// Pulls (server role) opens a pull request per run branch in review; nil = off.
+	Pulls *Pulls
 }
 
 func (s *Syncer) now() time.Time {

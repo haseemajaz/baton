@@ -116,9 +116,12 @@ func TestBaseBranchMigrationDefaultsOldRowsToMain(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Turn it into the state before 00023: the column is gone and version 23 is not recorded. Later
-	// migrations (T-51's 00024, T-56's 00025, T-69's 00026, T-64's 00027, T-85's 00028) are undone too: goose refuses a database whose version 23 is missing
+	// migrations (T-51's 00024, T-56's 00025, T-69's 00026, T-64's 00027, T-85's 00028, T-78's 00029, T-77's 00030, T-79's 00031) are undone too: goose refuses a database whose version 23 is missing
 	// below a recorded 24.
 	for _, q := range []string{
+		`DROP TABLE reminders`, `DELETE FROM goose_db_version WHERE version_id = 31`,
+		`DROP TABLE run_pulls`, `DELETE FROM goose_db_version WHERE version_id = 30`,
+		`DROP TABLE run_lessons`, `DELETE FROM goose_db_version WHERE version_id = 29`,
 		`ALTER TABLE runs DROP COLUMN state_at`, `ALTER TABLE runs DROP COLUMN cause`, `DELETE FROM goose_db_version WHERE version_id = 28`,
 		`ALTER TABLE breaker_infra DROP COLUMN item_id`, `DELETE FROM goose_db_version WHERE version_id = 27`,
 		`DROP TABLE project_agent_web`, `DROP TABLE remote_branch_deletes`, `DROP TABLE budget_alerts`, `DROP TABLE item_retries`,

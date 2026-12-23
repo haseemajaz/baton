@@ -1985,6 +1985,23 @@ function qs(params: Record<string, string | number | undefined>): string {
   return parts.length ? `?${parts.join("&")}` : "";
 }
 
+export interface Reminder {
+  id: number;
+  project: string;
+  item: string;
+  text: string;
+  due: string;
+  /** why the last send did not work; absent = none failed */
+  failed?: string;
+}
+
+/** GET /api/reminders: the reminders still to be sent (soonest first) and those sent in the last week. */
+export interface RemindersResponse {
+  reminders: Reminder[];
+  sent: Reminder[];
+  time_zone: string;
+}
+
 export const api = {
   overview: () => request<Overview>("GET", "/api/overview"),
   projectList: () => request<ProjectListResponse>("GET", "/api/projects"),
@@ -2002,6 +2019,14 @@ export const api = {
   addItem: (req: NewItemRequest) => request<ItemResponse>("POST", "/api/items", req),
   moveItem: (projectId: string, id: string, req: MoveRequest) =>
     request<ItemResponse & QueuedResponse>("POST", `/api/items/${enc(projectId)}/${enc(id)}/move`, req),
+
+  /** `when` is free text ("02:00", "Friday 14:00"); "" removes the start time. */
+  setStartAt: (projectId: string, id: string, when: string) =>
+    request<ItemResponse>("POST", `/api/items/${enc(projectId)}/${enc(id)}/start-at`, { when }),
+  reminders: () => request<RemindersResponse>("GET", "/api/reminders"),
+  addReminder: (req: { text: string; when: string; project?: string; item?: string }) =>
+    request<{ id: number; due: string }>("POST", "/api/reminders", req),
+  cancelReminder: (id: number) => request<{ ok: boolean }>("POST", `/api/reminders/${id}/cancel`, {}),
 
   /** Agents read an item's comments on their next run. Queued for a satellite's project. */
   commentItem: (projectId: string, id: string, text: string) =>

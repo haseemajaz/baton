@@ -7,6 +7,9 @@ import (
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"baton/internal/schedule"
+	"baton/internal/spending"
 )
 
 // prefixRE reads "<project>: <rest>" at the start of a message.
@@ -86,6 +89,7 @@ func (s *Service) ProposeIn(ctx context.Context, ch Channel, text, projectID str
 	}
 
 	asst := Message{Thread: thread, Role: "assistant"}
+	cmd, isCommand := schedule.ParseCommand(body, s.now(), spending.Location(s.DB, s.Cfg))
 	// A model slot and a share of the daily cap are held until the answer (with its cost) is stored.
 	var releases []func()
 	defer func() {
@@ -96,6 +100,8 @@ func (s *Service) ProposeIn(ctx context.Context, ch Channel, text, projectID str
 	switch {
 	case refusal != "":
 		asst.Text, asst.Source = refusal, SourceRules
+	case isCommand:
+		asst.Text, asst.Source = s.command(ch, cmd, cat, fixed, lang), SourceRules
 	default:
 		why := ""
 		if rel, ok := s.acquireModel(); !ok {

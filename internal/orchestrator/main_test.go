@@ -15,6 +15,7 @@ import (
 	"baton/internal/backlog"
 	"baton/internal/brain"
 	"baton/internal/config"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/gitsync"
 	"baton/internal/projects"
 	"baton/internal/restrict"
@@ -23,6 +24,7 @@ import (
 
 // TestMain isolates HOME: the backlog lock files and the brain's lock dir live under it.
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "orchestrator-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

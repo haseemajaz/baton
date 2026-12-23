@@ -45,8 +45,8 @@ func TestBuildServeLocalRoleUnchanged(t *testing.T) {
 		t.Fatal("local role got stage-3 routes or the Access wrap")
 	case sv.web.ReviewSync != nil || sv.web.ReviewPush != nil || sv.d.AfterRun != nil || sv.d.External != nil:
 		t.Fatal("local role syncs, pushes or pools")
-	case len(sv.loops) != 4 || sv.onBacklog != nil || sv.auth != nil || sv.client != nil:
-		t.Fatalf("local role: %d loops (dispatch, agents, backlog, routines), extras set", len(sv.loops))
+	case len(sv.loops) != 5 || sv.onBacklog != nil || sv.auth != nil || sv.client != nil:
+		t.Fatalf("local role: %d loops (dispatch, agents, backlog, routines, reminders), extras set", len(sv.loops))
 	}
 	get := func(path string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("GET", "http://127.0.0.1:7420"+path, nil)

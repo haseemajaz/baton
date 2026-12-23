@@ -509,7 +509,9 @@ func SendBack(_ context.Context, d Deps, projectID, itemID, feedback string) err
 	if err != nil {
 		return err
 	}
-	if err := setItem(d.DB, p, it.ID, backlog.Ready, map[string]string{
+	// From In review only, under the backlog lock: a merge that finished meanwhile stays merged (a review on
+	// Forgejo sends back without a click, T-77).
+	if err := moveItem(d.DB, backlog.OpenStore(p.Path), p, it.ID, backlog.InReview, backlog.Ready, map[string]string{
 		backlog.KeyFeedback: feedback, backlog.KeyRun: "", backlog.KeyBlocked: "",
 	}); err != nil {
 		return err

@@ -65,6 +65,11 @@ user `baton-agent` in `baton-runner.service` (see "Agent isolation" below). Belo
   owner, not administrator; "Create repositories" is not needed there), and `forgejo_adopt_owners = [...]` in the
   server's `config.toml` (step 7). Branch protection on `main` in those repos stays as you set it; Baton's push of
   `main` is a plain fast-forward, so a protection that forbids it blocks the move or the sync instead of being bypassed.
+- Optional, to review runs in Forgejo (off by default): `forgejo_pulls = true` in the server's `config.toml` opens a
+  pull request per run branch in review, at once for every run already there; webhooks and `on: pull_request`
+  workflows react to them. Add `forgejo_reviewers = ["<your login>"]` to let your "Request changes" send a run back
+  (README, "Reviewing a run in Forgejo"; only for repos where everyone with write access is trusted). The token scopes
+  of step 7 (`write:repository`, `read:user`) are enough.
 - A private backup repo **outside** `baton`: in a separate organisation or under your own user (for example
   `<owner>/baton-backups`), which the bot cannot administer and is not a member of. The VM writes to it with its own deploy
   key (step 10) and `main` is protected there too (no force push, no deletion), so an agent holding the bot's
@@ -741,6 +746,7 @@ Claude, Forgejo and Telegram tokens) and writes the login database. The runner t
 | --- | --- | --- |
 | `/srv/baton` | `baton`, 0711 | traverse only |
 | `/srv/baton/repos`, `/srv/baton/vault` | `baton:baton-agent`, 2750 (files 0640; new vault files 0644) | read, never write: the runner unit leaves only `/srv/agent` writable, whatever the file modes (Baton and Syncthing, as `baton`, write the vault) |
+| `gomod` | `baton`, group `baton-agent`, 2750 | read only |
 | `state.sqlite*`, `.config`, `backups`, `.ssh`, `syncthing-versions`, everything else in `/srv/baton` | `baton` only (no "other" bits) | none |
 | `/etc/baton/credentials` | `baton`, 0700 | none |
 | `/srv/agent` (home of `baton-agent`) | `baton-runner:baton-agent`, 0750 | traverse only |
@@ -1065,7 +1071,7 @@ loopback, so there is no direct route to the internet, the tailnet, the cloud me
 CONNECT proxy on `127.0.0.1:7422` (`[egress] listen`). The proxy allows by host name: `[egress] allow` (the built-in list:
 `*.anthropic.com`, `api.openai.com`, `auth.openai.com`, `chatgpt.com`, `*.chatgpt.com`, `generativelanguage.googleapis.com`,
 `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`, `github.com`,
-`codeload.github.com`, `objects.githubusercontent.com`; setting `allow` replaces it), plus the hosts of the engine profiles'
+`codeload.github.com`, `objects.githubusercontent.com`, `vuln.go.dev`, `nodejs.org`; setting `allow` replaces it), plus the hosts of the engine profiles'
 base URLs and the Forgejo host from `[server] forgejo_url` (that URL's port and the port of the Forgejo connector's `ssh_url`, read at start; 22 and 2222 while `ssh_url` is not set) only with `allow_forgejo = true` (default off: agents could not reach the tailnet before T-56 and Baton moves their work as bundles). It resolves the name itself,
 refuses a loopback, private, link-local, CGNAT or metadata address (also inside a NAT64, 6to4 or IPv4-compatible IPv6
 address; so a name that points inward is refused; only the Forgejo host may be private or on the tailnet, never loopback or link-local) and dials the address it checked. IP literals are refused. A denied CONNECT is logged with the host only,
@@ -1089,6 +1095,16 @@ proxy token is visible to processes of the same agent uid. The same holds for th
 lasts, for read-only brain tools and held follow-up tasks and decisions in its own project; a concurrent run of the same uid
 could read it from `/proc`. A Baton binary from before T-56 behind the new unit has no network
 at all (it knows no proxy): after rolling back the binary, run `deploy/egress-switch.sh off` on the VM.
+
+**Go modules.** `proxy.golang.org` redirects large modules to `storage.googleapis.com`, which stays off the list because
+anyone can store files there. Before a run Baton therefore downloads the modules named by the `go.mod` files of the run's
+base commit into `/srv/baton/gomod` (made by `bootstrap.sh`: rerun it when you update from an older version; group
+`baton-agent`, readable and not writable for agents). A run's `GOPROXY` asks the public proxy first, so agents see new
+versions, and takes from that folder what the egress proxy refuses. Go still checks every module against `go.sum`. A
+large module that only the agent's own branch adds fails until it is merged. A `go.mod` that wants a newer Go than the
+server has is not fetched (update Go in `/usr/local/go`). A failed download is logged (`Go modules not all fetched`), not
+retried for 30 minutes, and the run starts anyway; below 15 % free disk space nothing is downloaded. To make room, delete
+`/srv/baton/gomod/cache` while no run is active, not the folder itself.
 
 **Emergency switch.** If the proxy blocks something urgent: set `[egress] enabled = false` in `/srv/baton/config.toml` and run
 `sudo /usr/local/lib/baton/egress-switch.sh off` (writes a drop-in that restores the former private-range deny list, so agents

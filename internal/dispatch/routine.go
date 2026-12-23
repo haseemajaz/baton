@@ -15,6 +15,7 @@ import (
 	"baton/internal/events"
 	"baton/internal/gitident"
 	"baton/internal/projects"
+	"baton/internal/routing"
 	"baton/internal/settings"
 )
 
@@ -44,6 +45,9 @@ func validRoutineItemID(id string) bool {
 // RoutineSummaryMax bounds the text a routine run returns (the final message of the agent).
 const RoutineSummaryMax = 20000
 
+// LessonsItemPrefix starts the item id of a run that reads a finished run (internal/lessons).
+const LessonsItemPrefix = RoutineItemPrefix + "lessons-"
+
 // Refusals of RunRoutine that are not failures: the routine layer records or retries them.
 var (
 	// ErrBusy: no agent slot is free now (concurrency or per-project cap).
@@ -72,6 +76,10 @@ type RoutineJob struct {
 	// ErrNotNow). A run that only reads the text it is given needs none, and one that reads
 	// untrusted text (a diff) must have none.
 	NoTools bool
+	// NoProfile keeps the run off provider profiles (DeepSeek, OpenRouter): its prompt may hold vault
+	// text or the diff of a risky item. Only plain Claude targets of the size's route are used, and
+	// with none ready it is ErrNotNow.
+	NoProfile bool
 	// Admitted, when set, is called once the run row exists and the agent is about to start (the
 	// dispatcher accepted the job); it is not called when RunRoutine refuses.
 	Admitted func()
@@ -82,6 +90,8 @@ type RoutineResult struct {
 	Run Run
 	// Text is the agent's final message (at most RoutineSummaryMax bytes), "" when it gave none.
 	Text string
+	// Infra, when set, is why the platform (not the task) failed the run: it may be tried again.
+	Infra string
 }
 
 // RunRoutine runs the job's agent to its end and returns the closed run row. It reuses the task
@@ -201,7 +211,11 @@ func (d *Dispatcher) startRoutine(ctx context.Context, job RoutineJob) (live, Ru
 	if c.cap <= 0 && job.NoTools {
 		c.cap = d.Cfg.Dispatch.ReviewCapUSD // a tool-less review reads one diff and answers (T-71)
 	}
-	c, why := d.route(c, now)
+	var avoid func(routing.Target) bool
+	if job.NoProfile {
+		avoid = func(t routing.Target) bool { return t.Profile != "" || t.Engine != ToolClaude }
+	}
+	c, why := d.routeAvoiding(c, now, avoid)
 	if why != "" {
 		return live{}, RunSpec{}, RemoteRequest{}, fmt.Errorf("%w: %s", ErrNotNow, why)
 	}
@@ -377,7 +391,7 @@ func (d *Dispatcher) finishRoutine(l live, res RunResult) RoutineResult {
 		out = l.Run
 		out.State, out.Reason, out.USD, out.Summary = state, reason, usd, stored
 	}
-	return RoutineResult{Run: out, Text: text}
+	return RoutineResult{Run: out, Text: text, Infra: l.infra}
 }
 
 // clipBytes cuts s to at most n bytes on a rune boundary.

@@ -79,6 +79,7 @@ const (
 	KeyRecommendation = "Recommendation"
 	KeyRun            = "Run"      // dispatcher run id (stage 2)
 	KeyFeedback       = "Feedback" // the owner's send-back feedback for the next run
+	KeyStartAt        = "Start-at" // the dispatcher does not start the item before this time (T-79)
 )
 
 // TagHeld marks a task the dispatcher must not start on its own: it was filed from Telegram, and
@@ -97,7 +98,7 @@ func IsNeedsTag(tag string) bool {
 }
 
 // NoteKeys lists all known note keys.
-var NoteKeys = []string{KeyDecision, KeyEvidence, KeyBlocked, KeyBranch, KeyDiff, KeyContext, KeyOptions, KeyRecommendation, KeyRun, KeyFeedback}
+var NoteKeys = []string{KeyDecision, KeyEvidence, KeyBlocked, KeyBranch, KeyDiff, KeyContext, KeyOptions, KeyRecommendation, KeyRun, KeyFeedback, KeyStartAt}
 
 var inlineKeys = []string{KeyEvidence, KeyDecision, KeyBlocked, KeyBranch}
 

@@ -523,7 +523,7 @@ ln -s "$SRVT/state.sqlite" "$SRVT/repos/alpha/evil-db"
 ln -s "$T/victim2" "$SRVT/vault/evil"
 srvrun share_srv retire_brain_queue >"$T/o" 2>&1 || fail "share_srv: $(cat "$T/o")"
 [ "$(mode_of "$SRVT")" = 0711 ] || fail "/srv/baton mode $(mode_of "$SRVT"), want 0711"
-for e in repos:2750:baton-agent vault:2750:baton-agent syncthing-versions:0700:baton .config:0700:baton backups:0700:baton .ssh:0700:baton worktrees:0700:baton; do
+for e in repos:2750:baton-agent gomod:2750:baton-agent vault:2750:baton-agent syncthing-versions:0700:baton .config:0700:baton backups:0700:baton .ssh:0700:baton worktrees:0700:baton; do
   IFS=: read -r d m g <<<"$e"
   [ "$(mode_of "$SRVT/$d")" = "$m" ] || fail "$d mode $(mode_of "$SRVT/$d"), want $m"
   [ "$(group_of "$SRVT/$d")" = "$g" ] || fail "$d group $(group_of "$SRVT/$d"), want $g"
@@ -1638,7 +1638,7 @@ for u in baton.service baton-runner.service baton-backup.service baton-weekly.se
   grep -qxF "OnFailure=baton-alert@%n.service" "$D/systemd/$u" || fail "$u lacks OnFailure=baton-alert@%n.service"
 done
 AL="$D/systemd/baton-alert@.service"
-for want in "User=baton" "Group=baton" "Type=oneshot" "ExecStart=/usr/local/lib/baton/baton alert --unit %I" "NoNewPrivileges=yes" "ProtectSystem=strict" \
+for want in "User=baton" "Group=baton" "Type=oneshot" "ExecStart=/usr/local/lib/baton/baton alert --unit %i" "NoNewPrivileges=yes" "ProtectSystem=strict" \
   "ReadWritePaths=/srv/baton" "ProtectHome=yes" "ProtectProc=invisible" "PrivateTmp=yes" "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6" "CapabilityBoundingSet="; do
   grep -qxF "$want" "$AL" || fail "baton-alert@.service lacks '$want'"
 done

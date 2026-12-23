@@ -47,6 +47,7 @@ Every role binds `127.0.0.1` only. On the server, cloudflared reaches Baton loca
 | `connectors`, `credentials` | external connections and their guides; the secret store (0600 files or Keychain) |
 | `brain`, `knowledge` | vault reads and writes with locks; brain use for the Brain view |
 | `retro` | weekly metrics and kit-change proposals as decisions |
+| `lessons` | reads each finished run once; proposes lessons and skills as decisions |
 | `mcpserver` | MCP tools for agents: backlog, gate, cost, project facts |
 | `notify` | macOS notifications |
 | `web` | HTTP API under `/api/` and the embedded UI |
@@ -71,6 +72,8 @@ Every role binds `127.0.0.1` only. On the server, cloudflared reaches Baton loca
 6. **Review.** The item moves to In review (or Blocked with the reason and the agent's last message). The owner
    merges, sends back with feedback, or discards. Merge is a local merge commit including the `BACKLOG.md` update; on
    the server, Baton then pushes to Forgejo over SSH, never forced.
+7. **Learn** (server role). A tool-less run reads the finished run and may propose lessons for the vault and a skill for
+   the kit, as decisions in Baton's own backlog. The owner's approval writes exactly the text he saw.
 
 ## Satellite sync
 

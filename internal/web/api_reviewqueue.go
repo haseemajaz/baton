@@ -259,6 +259,11 @@ func (s *Server) needsLook(ctx context.Context, p projects.Project, run dispatch
 		out = append(out, "tagged #"+strings.Join(t, " #"))
 	}
 	if rv, ok := autopilot.GetReview(s.DB, run.ID); ok && rv.Outcome == autopilot.OutcomeApproved {
+		if run.GatedSHA == "" {
+			// review.Merge refuses such a run (gated before T-69) without a confirmation naming the
+			// commit, so it is never in a bulk merge and the single Merge's dialog names it.
+			out = append(out, "no commit is recorded as the one its checks passed on, so you confirm "+rv.ApprovedTip[:min(10, len(rv.ApprovedTip))])
+		}
 		out = append(out, s.diffReason(ctx, p, run, rv.ApprovedTip, baseTip, fresh)...)
 		if rv.Detail != "" {
 			out = append(out, rv.Detail)
@@ -444,6 +449,9 @@ func (s *Server) mergeApproved(ctx context.Context, it queueMergeItem, who strin
 	}
 	d := review.Deps{DB: s.DB, Cfg: s.Cfg, Vault: s.Vault, Now: s.Now, Sync: s.ReviewSync, Push: s.ReviewPush, Preflight: s.ReviewPreflight,
 		ExpectTip: rv.ApprovedTip, Who: who}
+	if run.GatedSHA == "" {
+		d.Ungated = rv.ApprovedTip // the owner confirmed this commit above (LookKey covers the reason naming it)
+	}
 	err = review.Merge(ctx, d, p.ID, it.ItemID)
 	if err != nil && !errors.Is(err, review.ErrFollowUp) {
 		return "", err

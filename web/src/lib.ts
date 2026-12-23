@@ -213,3 +213,17 @@ export function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, {
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }
+
+/**
+ * The item's Start-at note, or null. An unreadable one holds the task (backlog.StartsLater), so the UI
+ * says which it is: the server reads "2006-01-02 15:04".
+ */
+export function startAt(it: { notes: { key: string; text: string }[] }): { text: string; readable: boolean } | null {
+  const text = it.notes.find((n) => n.key === "Start-at")?.text;
+  if (!text) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2})$/.exec(text);
+  if (!m) return { text, readable: false };
+  const [y = 0, mo = 0, d = 0, h = 0, min = 0] = m.slice(1).map(Number);
+  const day = new Date(Date.UTC(y, mo - 1, d));
+  return { text, readable: day.getUTCMonth() === mo - 1 && day.getUTCDate() === d && h < 24 && min < 60 };
+}

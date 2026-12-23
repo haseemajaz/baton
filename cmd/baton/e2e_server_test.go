@@ -152,6 +152,8 @@ type fakeForgejo struct {
 	auth []string
 	// adopted are the existing repos of other orgs (T-49): "owner/name" -> how Forgejo describes them.
 	adopted map[string]fakeAdopted
+	// pulls answers the pull request API (T-77); nil = not served.
+	pulls http.HandlerFunc
 }
 
 // fakeAdopted describes an existing repo of an adopt org; its bare repo lives under root/<owner>/<name>.git.
@@ -162,6 +164,10 @@ type fakeAdopted struct {
 }
 
 func (f *fakeForgejo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if f.pulls != nil && (strings.Contains(r.URL.Path, "/pulls") || r.URL.Path == "/api/v1/user") {
+		f.pulls(w, r)
+		return
+	}
 	f.mu.Lock()
 	f.auth = append(f.auth, r.Header.Get("Authorization"))
 	f.mu.Unlock()

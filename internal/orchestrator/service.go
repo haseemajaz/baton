@@ -63,6 +63,8 @@ type Service struct {
 	Investigate Investigator
 	Notify      func(ctx context.Context, text string) error
 	Lifetime    context.Context
+	// CanRemind reports that some channel can deliver a reminder; nil = yes.
+	CanRemind func() bool
 
 	invOnce   sync.Once
 	invSem    chan struct{}

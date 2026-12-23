@@ -41,6 +41,12 @@ forgejo_owner = "baton"
 # Other Forgejo orgs whose existing repos a home move adopts instead of creating a duplicate in baton
 # (deploy/README.md, step 7). Empty = off. The bot must be a Write team member in each, never owner/admin.
 forgejo_adopt_owners = []              # for example ["home", "team", "tools"]
+# A Forgejo pull request per run branch in review. Turning it on opens one for every run already in review, and
+# webhooks and "on: pull_request" workflows react. Off = no pull request is opened, no review is read.
+forgejo_pulls = false
+# Forgejo logins whose "Request changes" on such a pull request sends the item back to the agent (and holds an
+# autopilot merge). Empty = pull requests are opened, no review is read.
+forgejo_reviewers = []                 # your own Forgejo user, never the bot
 repos_dir = "/srv/baton/repos"
 worktrees_dir = "/srv/baton/worktrees"
 # Agents run as user baton-agent in baton-runner.service (deploy/README.md, Agent isolation).
@@ -119,6 +125,8 @@ backup_max_age_hours = 36              # newest backup older than this is a prob
 #                                      # a run stopped at such a cap is retried once at cap_usd
 # review_cap_usd = 1.0                 # cap of the autopilot's tool-less review run
 # fix_runs = 1                         # a run whose gates failed gets one automatic fix run (0 = off) (T-70)
+# lessons = true                       # after every run a tool-less run (cap review_cap_usd) proposes lessons and skills as
+#                                      # decisions in baton's backlog (needs baton_repo); nothing is written before approval (T-78)
 # [dispatch.breaker]
 # project_failures = 3                 # failures in a row that skip a project ...
 # project_skip_min = 60                # ... for this long
@@ -137,7 +145,7 @@ backup_max_age_hours = 36              # newest backup older than this is a prob
 # [egress]
 # enabled = true
 # listen = "127.0.0.1:7422"
-# allow = ["*.anthropic.com", "api.openai.com", "auth.openai.com", "chatgpt.com", "*.chatgpt.com", "generativelanguage.googleapis.com", "registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "github.com", "codeload.github.com", "objects.githubusercontent.com"]   # the built-in list; setting it replaces it
+# allow = ["*.anthropic.com", "api.openai.com", "auth.openai.com", "chatgpt.com", "*.chatgpt.com", "generativelanguage.googleapis.com", "registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "github.com", "codeload.github.com", "objects.githubusercontent.com", "vuln.go.dev", "nodejs.org"]   # the built-in list; setting it replaces it
 # allow_forgejo = true
 
 # Baton's tools for agents (T-74, server role): a per-run MCP server on loopback with brain search and read

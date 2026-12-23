@@ -43,6 +43,8 @@ var examples = map[string]string{
 	"server.access_service_client_id":  `"<service token client id>.access"`,
 	"server.forgejo_url":               `"https://git.example.com"`,
 	"server.forgejo_adopt_owners":      `["team"]`,
+	"server.forgejo_pulls":             `false`,
+	"server.forgejo_reviewers":         `["you"]`,
 	"server.telegram_chat":             `"<chat id>"`,
 	"satellite.server_url":             `"https://baton.example.com"`,
 	"satellite.device":                 `"laptop"`,

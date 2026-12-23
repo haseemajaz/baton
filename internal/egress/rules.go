@@ -24,6 +24,8 @@ var DefaultAllow = []string{
 	"registry.npmjs.org", "pypi.org", "files.pythonhosted.org",
 	// Go modules and checksums, and the hosts they and release downloads are served from
 	"proxy.golang.org", "sum.golang.org", "github.com", "codeload.github.com", "objects.githubusercontent.com",
+	// govulncheck's database and Node.js downloads (decision D-12)
+	"vuln.go.dev", "nodejs.org",
 }
 
 // Rule allows one host (or every subdomain of a suffix) on some ports.

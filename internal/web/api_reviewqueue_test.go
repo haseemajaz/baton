@@ -582,3 +582,41 @@ func TestProductionLineFailsClosed(t *testing.T) {
 		t.Fatal("an unreadable setting was not treated as a production line")
 	}
 }
+
+// A run gated before T-69 has no gated commit: Merge all approved used to offer it and the merge
+// refused it every time. It is left out of the bulk, and a single Merge confirms the commit by name.
+func TestUngatedApprovedRunIsMergedOnlyByNamingItsCommit(t *testing.T) {
+	s, _ := newServer(t)
+	fixedNow(s, time.Now())
+	d, _ := withDispatcher(t, s)
+	p := queueRepo(t, s, "old", "- [ ] T-1 Add the thing @agent size:s\n- [ ] T-2 Add another thing @agent size:s\n")
+	runs := []queuedRun{approvedRun(t, s, d, p, "T-1"), approvedRun(t, s, d, p, "T-2")}
+	if _, err := s.DB.Exec(`UPDATE runs SET gated_sha = '' WHERE item_id = 'T-1'`); err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	if body := do(t, h, "GET", "/api/review-queue", "").Body.String(); !strings.Contains(body, "you confirm "+runs[0].tip[:10]) || strings.Contains(body, runs[1].tip[:10]+"\"]") {
+		t.Fatalf("the queue does not name the commit to confirm: %s", body)
+	}
+	if a := postMerge(t, h, mergeBody(runs, "")); a.Results[0].OK || !strings.Contains(a.Results[0].Error, "on its own") || itemStatus(t, p, "T-1") != backlog.InReview {
+		t.Fatalf("bulk merge took the ungated run: %+v", a)
+	}
+	if a := postMerge(t, h, mergeBody(runs[:1], "main")); a.Merged != 0 {
+		t.Fatalf("merged without the reasons shown: %+v", a)
+	}
+}
+
+func TestUngatedApprovedRunMergesWhenConfirmed(t *testing.T) {
+	s, _ := newServer(t)
+	fixedNow(s, time.Now())
+	d, _ := withDispatcher(t, s)
+	p := queueRepo(t, s, "old", "- [ ] T-1 Add the thing @agent size:s\n")
+	run := approvedRun(t, s, d, p, "T-1")
+	if _, err := s.DB.Exec(`UPDATE runs SET gated_sha = ''`); err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
+	if a := postMerge(t, h, mergeBody([]queuedRun{withLook(t, h, run)}, "main")); a.Merged != 1 || itemStatus(t, p, "T-1") != backlog.Done {
+		t.Fatalf("confirmed merge: %+v", a)
+	}
+}

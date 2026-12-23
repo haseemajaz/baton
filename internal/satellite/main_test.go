@@ -17,6 +17,7 @@ import (
 	"baton/internal/backlog"
 	"baton/internal/config"
 	"baton/internal/credentials"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/projects"
 	"baton/internal/state"
 	"baton/internal/usage"
@@ -25,6 +26,7 @@ import (
 // TestMain points HOME at a temp dir so backlog lock files never land in the
 // real ~/.local/share/baton.
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "satellite-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

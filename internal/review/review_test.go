@@ -17,12 +17,14 @@ import (
 	"baton/internal/config"
 	"baton/internal/dispatch"
 	"baton/internal/gate"
+	"baton/internal/gitenv/gitenvtest"
 	"baton/internal/gitident"
 	"baton/internal/projects"
 	"baton/internal/state"
 )
 
 func TestMain(m *testing.M) {
+	gitenvtest.DropInjectedConfig()
 	home, err := os.MkdirTemp("", "review-home-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -749,5 +751,26 @@ func TestAppendHistoryWithoutVault(t *testing.T) {
 	f.deps.Cfg.Role = "server"
 	if err := appendHistory(f.deps, f.proj, f.item(t), run); err == nil {
 		t.Error("a missing vault in the server role must still be reported")
+	}
+}
+
+// A merge can finish between SendBack's look and its move (a review on Forgejo sends back without a click).
+func TestSendBackLeavesAnItemThatBecameDone(t *testing.T) {
+	f := setup(t, agent{"feature.go": "package alpha\n"})
+	held, moved := make(chan struct{}), make(chan error, 1)
+	go func() {
+		moved <- backlog.OpenStore(f.proj.Path).Update(func(doc *backlog.Document) error {
+			close(held)
+			time.Sleep(500 * time.Millisecond) // SendBack reads "In review" and waits for this lock
+			return doc.Move("T-1", backlog.Done)
+		})
+	}()
+	<-held
+	err := SendBack(context.Background(), f.deps, f.proj.ID, "T-1", "late review")
+	if merr := <-moved; merr != nil {
+		t.Fatal(merr)
+	}
+	if !errors.Is(err, ErrNotInReview) || f.item(t).Status != backlog.Done {
+		t.Fatalf("err = %v, item is %v", err, f.item(t).Status)
 	}
 }

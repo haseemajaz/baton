@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"baton/internal/backlog"
@@ -100,7 +101,11 @@ func (d *Dispatcher) countFailure(r live, reason string) {
 			return
 		}
 	}
-	if out := d.br().RecordItemFailure(project, r.ItemID, reason, kind); out.ProjectSkipped {
+	item := r.ItemID
+	if strings.HasPrefix(item, LessonsItemPrefix) {
+		item = LessonsItemPrefix // the breaker counts items: the reader of finished runs is one, however many it reads
+	}
+	if out := d.br().RecordItemFailure(project, item, reason, kind); out.ProjectSkipped {
 		slog.Warn("dispatch: project skipped after repeated failures", "project", r.ProjectID, "until", out.Until)
 	}
 }

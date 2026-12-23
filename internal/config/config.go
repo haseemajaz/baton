@@ -79,6 +79,11 @@ type Dispatch struct {
 	// FixRuns is how many automatic fix runs (0 or 1) a run whose gates failed gets before its item
 	// is Blocked (T-70).
 	FixRuns int `toml:"fix_runs"`
+	// Lessons: after every finished task run a tool-less run (R-lessons-*, capped by review_cap_usd)
+	// reads it and proposes lessons for the vault and skills for the kit as decisions in Baton's own
+	// backlog; nothing is written before the owner approves (T-78). Server role with baton_repo only.
+	// The reader uses only Claude without a provider profile: without one on the size-s route it waits.
+	Lessons bool `toml:"lessons"`
 }
 
 // Breaker configures the dispatcher's failure circuit breaker: failures that come from the
@@ -267,8 +272,16 @@ type ServerCfg struct {
 	// ForgejoOwner (decision D-5 a). Empty = adoption off. The bot must be a
 	// team member with Write in each, never owner or admin.
 	ForgejoAdoptOwners []string `toml:"forgejo_adopt_owners"`
-	TelegramChat       string   `toml:"telegram_chat"`
-	CredentialsDir     string   `toml:"credentials_dir"`
+	// ForgejoPulls opens a Forgejo pull request for every run branch in review
+	// (webhooks and on: pull_request workflows react to it). Default false: no
+	// pull request is opened and no review is read.
+	ForgejoPulls bool `toml:"forgejo_pulls"`
+	// ForgejoReviewers lists the Forgejo logins whose "Request changes" on such
+	// a pull request sends the item back to the agent, and holds an automatic
+	// merge. Empty = pull requests are opened, no review is read.
+	ForgejoReviewers []string `toml:"forgejo_reviewers"`
+	TelegramChat     string   `toml:"telegram_chat"`
+	CredentialsDir   string   `toml:"credentials_dir"`
 	// AgentHome is the home of user baton-agent: agent runs work in
 	// work/<run>, log to logs/<run> and leave out/<run>.bundle there, and
 	// its .claude and .codex logs are ingested for costs.
@@ -1022,6 +1035,7 @@ func DefaultDispatch() Dispatch {
 		AdaptiveCaps:       true,
 		ReviewCapUSD:       1,
 		FixRuns:            1,
+		Lessons:            true,
 	}
 }
 
@@ -1174,6 +1188,12 @@ func Load(path string) (Config, error) {
 	if len(f.Server.ForgejoAdoptOwners) > 0 {
 		sv.ForgejoAdoptOwners = slices.Clone(f.Server.ForgejoAdoptOwners)
 	}
+	if f.Server.ForgejoPulls {
+		sv.ForgejoPulls = true
+	}
+	if len(f.Server.ForgejoReviewers) > 0 {
+		sv.ForgejoReviewers = slices.Clone(f.Server.ForgejoReviewers)
+	}
 	setStr(&sv.TelegramChat, f.Server.TelegramChat)
 	setStr(&sv.CredentialsDir, f.Server.CredentialsDir)
 	setStr(&sv.AgentHome, f.Server.AgentHome)
@@ -1277,6 +1297,9 @@ func mergeDispatch(d *Dispatch, f Dispatch, md toml.MetaData) {
 	if md.IsDefined("dispatch", "fix_runs") {
 		d.FixRuns = f.FixRuns
 	}
+	if md.IsDefined("dispatch", "lessons") {
+		d.Lessons = f.Lessons
+	}
 	for _, k := range []struct {
 		key string
 		dst *int
@@ -1359,6 +1382,11 @@ func ValidOwnerName(name string) bool {
 // no duplicates (Forgejo names are case-insensitive) and not forgejo_owner
 // itself, which is the create path.
 func validateAdoptOwners(sv ServerCfg) error {
+	for _, r := range sv.ForgejoReviewers {
+		if !ValidOwnerName(r) {
+			return fmt.Errorf("server.forgejo_reviewers: %q is not a Forgejo user name", r)
+		}
+	}
 	seen := map[string]bool{strings.ToLower(sv.ForgejoOwner): true}
 	for _, o := range sv.ForgejoAdoptOwners {
 		switch {

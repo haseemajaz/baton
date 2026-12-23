@@ -25,11 +25,13 @@ import (
 	"baton/internal/credentials"
 	"baton/internal/dispatch"
 	"baton/internal/gitsync"
+	"baton/internal/lessons"
 	"baton/internal/mcpserver"
 	"baton/internal/notify"
 	"baton/internal/orchestrator"
 	"baton/internal/projects"
 	"baton/internal/retro"
+	"baton/internal/review"
 	"baton/internal/routines"
 	"baton/internal/safego"
 	"baton/internal/satellite"
@@ -75,6 +77,8 @@ type serveDeps struct {
 	InformEvery, InformCoalesce time.Duration
 	// AutopilotEvery is the autopilot's scan interval; 0 = 30 s.
 	AutopilotEvery time.Duration
+	// LessonsEvery is how often finished runs are looked for to learn from; 0 = 2 min.
+	LessonsEvery time.Duration
 }
 
 // serve is one assembled baton serve: the HTTP handler and the loops of its
@@ -223,6 +227,7 @@ func buildServe(ctx context.Context, e *env, log *slog.Logger, port int, deps se
 	if err := s.wireRoutines(e, log, sender); err != nil {
 		return nil, err
 	}
+	s.wireReminders(e, log, sender, reg, deps.Notify != nil)
 	s.loops = append([]func(context.Context){
 		func(ctx context.Context) { loop(ctx, e, log, rt, s.onBacklog) },
 		func(ctx context.Context) { agentLoop(ctx, e, log, live, rt) },
@@ -395,6 +400,20 @@ func (s *serve) wireServer(ctx context.Context, e *env, log *slog.Logger, deps s
 	s.book = &gitsync.Bookkeeper{Syncer: s.syncer, OnError: func(p projects.Project, err error) {
 		log.Warn("bookkeeping commit", "project", p.Name, "err", err)
 	}}
+	// With server.forgejo_pulls a run branch in review gets a pull request on Forgejo; a review there
+	// sends the item back (T-77).
+	s.syncer.Pulls = &gitsync.Pulls{Forgejo: forgejoClient(cfg, creds, deps.HTTP),
+		SendBack: func(ctx context.Context, projectID, itemID, note string) error {
+			p, err := projects.Get(e.db, projectID)
+			if err != nil {
+				return err
+			}
+			if err := review.SendBack(ctx, e.reviewDeps(), projectID, itemID, note); err != nil {
+				return err
+			}
+			s.book.Touch(p)
+			return nil
+		}}
 	repos := &gitsync.Repos{Syncer: s.syncer, Forgejo: forgejoClient(cfg, creds, deps.HTTP), WorkNames: macWorkNames(e.db, cfg)}
 	s.repos = repos
 	mcpOpts := mcpserver.Options{DB: e.db, Config: cfg, Version: version, Logger: log}
@@ -531,6 +550,9 @@ func (s *serve) wireServer(ctx context.Context, e *env, log *slog.Logger, deps s
 		return s.syncer.PushMain(ctx, p)
 	}
 	s.wireAutopilot(e, log, deps, sender)
+	// Lessons after every run (T-78): proposals only, as decisions in baton's own backlog.
+	learn := &lessons.Service{Reader: s.d, Retro: e.retroDeps(), Secrets: web.ConnectorSecrets(creds), Log: log, Every: deps.LessonsEvery}
+	s.loops = append(s.loops, learn.Run)
 	every := deps.SyncEvery
 	if every <= 0 {
 		every = syncEvery
@@ -617,6 +639,9 @@ func (s *serve) touchDirty(ctx context.Context, log *slog.Logger) {
 	}
 }
 
+// pullsRoundBudget bounds the pull request step of one sync round.
+var pullsRoundBudget = 30 * time.Second
+
 // syncRound syncs every server-homed project with Forgejo once and pushes
 // the agent branches of its In-review runs that Forgejo lacks (a push after
 // a run that failed). prev holds each project's last error for logging.
@@ -625,16 +650,19 @@ func syncRound(ctx context.Context, e *env, syncer *gitsync.Syncer, prev map[str
 	errs := []error{err}
 	review, rerr := dispatch.ListRuns(e.db, dispatch.StateReview)
 	errs = append(errs, rerr)
+	pullsLeft := pullsRoundBudget
 	for _, p := range list {
 		if ctx.Err() != nil {
 			break
 		}
+		var pulls []gitsync.PullRun
 		_, err := syncer.Sync(ctx, p)
 		if err == nil {
 			var branches []string
 			for _, r := range review {
 				if r.ProjectID == p.ID {
 					branches = append(branches, r.Branch)
+					pulls = append(pulls, gitsync.PullRun{RunID: r.ID, ItemID: r.ItemID, Branch: r.Branch, Base: r.BaseBranch})
 				}
 			}
 			err = syncer.PushMissingBranches(ctx, p, branches)
@@ -645,6 +673,17 @@ func syncRound(ctx context.Context, e *env, syncer *gitsync.Syncer, prev map[str
 			if derr := syncer.ProcessBranchDeletes(ctx, p); derr != nil {
 				log.Warn("forgejo branch cleanup", "project", p.Name, "err", derr)
 			}
+		}
+		// A failure never fails the round: the sync itself worked. A hanging Forgejo costs one round
+		// at most pullsRoundBudget for all projects together.
+		if err == nil && pullsLeft > pullsRoundBudget/10 {
+			pctx, cancel := context.WithTimeout(ctx, pullsLeft)
+			start := time.Now()
+			perr := syncer.ReviewPulls(pctx, p, pulls)
+			cancel()
+			pullsLeft -= time.Since(start)
+			logChange(log, "forgejo pull requests "+p.Name, prev["pulls "+p.ID], perr)
+			prev["pulls "+p.ID] = perr
 		}
 		logChange(log, "forgejo sync "+p.Name, prev[p.ID], err)
 		prev[p.ID] = err

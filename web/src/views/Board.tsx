@@ -21,7 +21,7 @@ import { MonoTile } from "../components/MonoTile";
 import { ReviewPanel, type ReviewTarget } from "../components/ReviewPanel";
 import { ReviewQueue } from "../components/ReviewQueue";
 import { SyncState } from "../components/SyncState";
-import { href, invalidate, since, usd, useNow, useQuery } from "../lib";
+import { href, invalidate, since, startAt, usd, useNow, useQuery } from "../lib";
 import { withStepUp } from "../stepup";
 
 const DOT: Record<ItemStatus, string> = {
@@ -118,6 +118,7 @@ function Card({
   onOpen: () => void;
 }) {
   const note = it.notes.find((n) => NOTE_KEYS.includes(n.key));
+  const start = startAt(it);
   return (
     <article className="bcard" aria-label={`${it.id} ${it.title}${it.where ? ` on ${it.where}` : ""}`} data-where={it.where ? "device" : undefined}>
       <div className="bcard__top">
@@ -168,6 +169,11 @@ function Card({
         {it.priority && <span className={`badge${it.priority === "p1" ? " badge--amber" : ""}`}>{it.priority}</span>}
         {it.owner && <span className="badge">@{it.owner}</span>}
         {it.size && <span className="badge">size {it.size}</span>}
+        {start && it.status !== "done" && (
+          <span className="badge" data-testid="card-start" title="The dispatcher does not start it earlier">
+            {start.readable ? `starts ${start.text}` : "start time unreadable: held"}
+          </span>
+        )}
         {it.tags
           .filter((t) => t !== "decision")
           .map((t) => (

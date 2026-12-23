@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -42,6 +43,7 @@ var (
 	ErrNoDiff         = errors.New("retro: item has no Diff note")
 	ErrReverted       = errors.New("retro: already reverted")
 	ErrDiffChanged    = errors.New("retro: the diff file changed since it was shown; reload and review it again")
+	ErrUnseen         = errors.New("retro: a learned lesson or skill is approved where its text is shown: open Baton in the browser and approve it there")
 	ErrApplyBusy      = errors.New("retro: another apply or revert is running; try again when it finishes")
 )
 
@@ -77,6 +79,10 @@ func DecideHook(d Deps, diffSHA256 string) func(projects.Project, backlog.Item, 
 		if !strings.HasPrefix(a, "(a)") && a != "apply" && a != "approve" {
 			return nil
 		}
+		// a learned text is followed by agents: it is approved only where it was shown
+		if strings.TrimSpace(diffSHA256) == "" && slices.Contains(it.Tags, LessonTag) {
+			return ErrUnseen
+		}
 		_, err := ApplyWith(context.Background(), d, it.ID, ApplyOptions{DiffSHA256: diffSHA256})
 		if errors.Is(err, ErrAlreadyApplied) {
 			return nil
@@ -102,7 +108,8 @@ func HashDiff(b []byte) string { return hashBytes(b) }
 // baseline and adds the "Check effect of <ID>" follow-up, Blocked for
 // FollowupDays. It does not answer the decision. Repo targets are only
 // written on the configured RetroBranch, and only one Apply or Revert runs
-// at a time (flock in DataDir/locks).
+// at a time (flock in DataDir/locks). A lessons proposal (see FileLessons) is
+// appended to the vault note instead and gets no follow-up.
 func Apply(ctx context.Context, d Deps, id string) ([]Applied, error) {
 	return ApplyWith(ctx, d, id, ApplyOptions{})
 }
@@ -149,6 +156,9 @@ func ApplyWith(ctx context.Context, d Deps, id string, o ApplyOptions) ([]Applie
 	fps, err := ParseDiff(string(raw))
 	if err != nil {
 		return nil, err
+	}
+	if lines, ok := lessonLines(fps); ok {
+		return applyLessons(d, it.ID, lines)
 	}
 	now := d.now()
 	plan, err := prepare(ctx, d, fps)
@@ -347,7 +357,7 @@ func applyRepo(ctx context.Context, d Deps, it backlog.Item, plan []planned, rec
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(st) != "" {
+	if dirty(st) {
 		return fmt.Errorf("retro: uncommitted changes in %s; commit or stash them first", strings.Join(paths, ", "))
 	}
 	// Repo targets are written only by git apply; on any failure the
@@ -400,6 +410,17 @@ func applyRepo(ctx context.Context, d Deps, it backlog.Item, plan []planned, rec
 		}
 	}
 	return nil
+}
+
+// dirty reports whether the output of `git status --porcelain` names a change. d.git returns stderr too,
+// and git warns there about a directory that does not exist yet (a new skill's), which is no change.
+func dirty(status string) bool {
+	for _, l := range strings.Split(status, "\n") {
+		if strings.TrimSpace(l) != "" && !strings.HasPrefix(l, "warning: ") {
+			return true
+		}
+	}
+	return false
 }
 
 func applyOutside(d Deps, p planned, now time.Time) (Applied, string, error) {
@@ -509,6 +530,8 @@ func Revert(ctx context.Context, d Deps, applyID int64) error {
 		if err := os.Remove(tgt); err != nil {
 			return err
 		}
+	case KindLessons:
+		return fmt.Errorf("retro: lessons are not reverted by baton; delete the lines from %s in the vault", tgt)
 	default:
 		return fmt.Errorf("retro: unknown apply kind %q", kind)
 	}

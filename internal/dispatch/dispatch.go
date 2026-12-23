@@ -198,6 +198,10 @@ type Dispatcher struct {
 	// (server role): the runner clones, runs the agent and the gate, and
 	// returns a bundle of the branch. nil = in process (local, satellite).
 	Remote Remote
+	// GoModules fetches the Go modules of a base commit before a remote run (gomodcache.Cache; nil = none).
+	GoModules interface {
+		Fill(ctx context.Context, repo, sha string) (int, error)
+	}
 	// Token returns the Claude OAuth token sent with a remote Claude run
 	// (credential claude-token); nil sends none.
 	Token func() (string, error)
@@ -1328,6 +1332,10 @@ func setItemOnce(p projects.Project, id string, to backlog.Status, check func(*b
 			// A run is starting (the owner pressed Run): the hold from Telegram has done its job and
 			// must not linger on the item through review and send-back.
 			if err := doc.RemoveTag(id, backlog.TagHeld); err != nil {
+				return err
+			}
+			// The start time (T-79) is used up too: it must not hold back a send-back or a retry.
+			if err := doc.SetNote(id, backlog.KeyStartAt, ""); err != nil {
 				return err
 			}
 		}

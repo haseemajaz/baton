@@ -78,10 +78,10 @@ AGENT_DIRS=(work:baton-agent logs:baton out:baton)
 TREE_OWNER=baton # owner of the files share_tree changes (tests use their own user)
 OLD_RUN_OWNER=baton-agent # owner of the run dirs make_agent_home removes (tests use their own user)
 # Directories below $SRV, made as user baton: <dir>:<mode>:<group>. Agents (group
-# baton-agent) read repos and the vault; the rest is baton's only. Baton and Syncthing (both
+# baton-agent) read repos, the Go module cache and the vault; the rest is baton's only. Baton and Syncthing (both
 # user baton) write the vault directly (T-13: the VM is the primary brain); Syncthing keeps
 # the vault's trashcan versions in syncthing-versions/vault, outside the vault.
-SRV_DIRS=(repos:2750:baton-agent worktrees:0700:baton vault:2750:baton-agent syncthing-versions:0700:baton
+SRV_DIRS=(repos:2750:baton-agent gomod:2750:baton-agent worktrees:0700:baton vault:2750:baton-agent syncthing-versions:0700:baton
   backups:0700:baton .config:0700:baton .config/baton:0700:baton)
 DRY=0
 AUTHKEY_FILE=""
